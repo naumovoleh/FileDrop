@@ -472,3 +472,157 @@ files again for Cyrillic text and reviewed the Git diff.
 
 The updated rule preserves English prompts verbatim and keeps the original
 wording of translated prompts in the conversation.
+
+## 006 Simplify the FileDrop plan
+
+2026-12-22
+
+### Original prompt
+
+```text
+I've reviewed the proposed architecture. Overall, I like
+the direction, but I think we're overengineering some
+parts of the application.
+
+Let's keep the solution proportional to the current
+product requirements.
+
+A few adjustments I'd like to make:
+
+1. File validation
+
+Keep layered validation using file extensions, size,
+server-detected MIME types, signatures and basic DOCX
+structure checks.
+
+Remove the qpdf dependency and avoid implementing a
+comprehensive OOXML parser. Keep appropriate ZIP and
+XML safety limits.
+
+2. Storage
+
+Keep private Laravel storage, UUID filenames and
+the configurable storage disk.
+
+Remove the scheduled orphan file reconciliation process.
+Keep appropriate cleanup and error handling for failed
+uploads and database operations.
+
+3. Document deletion
+
+Keep DocumentDeletionService, database locking,
+idempotency and partial failure recovery.
+
+Simplify the pending deletion mechanism. Reuse the
+existing scheduled cleanup command for retries where
+possible, without unnecessary retry fields and complex
+backoff logic.
+
+4. RabbitMQ
+
+I want to keep the lightweight transactional outbox.
+I think the reliability benefits justify the additional
+table and publishing command.
+
+Keep durable queues, persistent messages, publisher
+confirms, unroutable message handling and stable event IDs.
+
+Remove advanced monitoring, backlog alerts and scheduler
+heartbeat infrastructure.
+
+5. Sessions and database
+
+Prefer standard Laravel session management with a
+session-specific document ownership identifier.
+
+Use standard timestamp precision instead of microseconds.
+
+Avoid unnecessary custom infrastructure.
+
+6. Testing
+
+Prioritize meaningful automated tests covering core
+functionality, file validation, session isolation,
+expiration, deletion and notification reliability.
+
+Move advanced crash simulations, forced UUID collisions,
+complex concurrency stress tests and exhaustive document
+format testing out of the current scope.
+
+Keep real RabbitMQ integration testing and browser
+verification without introducing additional permanent
+testing infrastructure.
+
+7. Frontend
+
+Add a dedicated frontend and UX refinement milestone
+before final acceptance.
+
+Include total file count, total storage usage and
+remaining document lifetime on the My Files page.
+
+8. Developer experience
+
+Keep the proposed Docker Compose architecture and
+single-command startup.
+
+Include simple documented instructions for verifying
+automatic expiration without waiting 24 hours and
+inspecting RabbitMQ notifications immediately.
+
+Document deferred production improvements and remaining
+limitations in README.md.
+
+Prioritize the complete working document lifecycle
+before optional improvements.
+
+Review my suggestions critically. If any simplification
+introduces a significant security or reliability risk,
+explain it before applying the change.
+
+Update PLAN.md and AI_PROMPTS.md accordingly.
+
+Keep the revised plan concise, practical and focused
+on implementation.
+
+Don't start development yet.
+```
+
+### Purpose
+
+Focus the first release on a working document lifecycle and reliable
+deletion notifications. Keep the current work limited to documentation.
+
+### Why I structured the prompt this way
+
+Inferred from the request. Grouping changes by subsystem makes the scope
+cuts explicit while identifying the security and reliability guarantees
+that must survive them.
+
+### Expected result
+
+A shorter plan with practical acceptance checks, a separate UX milestone
+and a README explaining local verification and deferred production work.
+
+### Actual result
+
+[PLAN.md](PLAN.md) now uses one pending deletion marker, minute-based
+retries, a minimal outbox and standard sessions and timestamps. It puts
+the complete lifecycle before UX refinement and final acceptance.
+[README.md](README.md#planned-lifecycle-check) describes the planned local
+checks and remaining limitations. No implementation files changed.
+
+### How I verified the implementation
+
+Compared the revised documents with the eight requested adjustments,
+checked the sample JSON and internal links, and reviewed the Git diff.
+The walkthrough, application tests and broker checks remain unexecuted.
+This checkout still contains only the development workspace.
+
+### Issues found and corrections
+
+Removing deep PDF checks permits some malformed or active content. A crash
+during upload can leave an untracked object. Unconsumed requests can fill
+broker storage. These risks were explained before editing and documented
+in the README. The plan retains private downloads, bounded archive reads,
+upload compensation and durable retries.
