@@ -70,7 +70,7 @@ The revised tests cover both formats at the limit and one byte over.
 
 ## Original review
 
-Reviewed `main` at `94f02b0` against [PLAN.md](../PLAN.md). No React/Inertia.js
+Reviewed `main` at `94f02b0` against [PLAN.md](PLAN.md). No React/Inertia.js
 detected — applying Laravel OWASP checklist only. The UI uses Blade and jQuery.
 
 **Release decision — hold.** The local demo works. Restarting the scheduler

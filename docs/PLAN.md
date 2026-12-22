@@ -68,7 +68,7 @@ throttling and storage failures. Prevent duplicate submits.
    suffix, server fileinfo MIME and signature. Ignore the browser MIME.
    Allow multipart overhead in PHP and Apache, for example 12 MiB.
 2. PDF requires `.pdf`, `application/pdf` and a leading `%PDF-` signature.
-   This is a format check only. See [limitations](README.md#limitations-and-deferred-work).
+   This is a format check only. See [limitations](../README.md#limitations-and-deferred-work).
 3. DOCX requires `.docx`, Word OOXML or ZIP MIME, ZIP signature and a readable
    ZipArchive. Require `[Content_Types].xml`, `_rels/.rels` and
    `word/document.xml`. Check the non-macro Word main content type and
@@ -161,8 +161,8 @@ mounts preserve built assets. Verify startup twice without data loss.
 - [x] **M3** — Complete downloads, rename, manual deletion, expiry and transactional outbox.
 - [x] **M4** — Publish to RabbitMQ and prove retry after outage. Verify the full lifecycle before polish.
 - [x] **M5** — Refine frontend and UX. Verify drag and drop, keyboard controls, responsive layouts, progress, totals, countdowns, empty states and errors.
-- [x] **M6** — Run final acceptance, verify the [local walkthrough](README.md#local-lifecycle-check) and update documentation with observed results.
-- [x] **Frontend follow-up** — Refine Upload and My Files, check the desktop and 390 px journeys and capture [screenshots](README.md#screenshots).
+- [x] **M6** — Run final acceptance, verify the [local walkthrough](../README.md#local-lifecycle-check) and update documentation with observed results.
+- [x] **Frontend follow-up** — Refine Upload and My Files, check the desktop and 390 px journeys and capture [screenshots](../README.md#screenshots).
 
 Use the scaffold's test framework, an isolated MySQL test database, storage
 fakes and representative real fixtures. Run focused tests, then
@@ -220,7 +220,7 @@ Record results per milestone and commit locally. Publication requires separate a
 
 ## Independent review and open work
 
-The [2026-12-22 review](docs/QA_REVIEW.md) verified the committed tree at
+The [2026-12-22 review](QA_REVIEW.md) verified the committed tree at
 `94f02b0` in a disposable Compose project. Both suites passed again. The
 review found failure cases outside the original acceptance checks.
 
@@ -234,7 +234,7 @@ review found failure cases outside the original acceptance checks.
   Two direct commands also competed after a broker outage. Six distinct
   events arrived once each across the checks. At-least-once delivery remains.
 
-The [resolution record](docs/QA_REVIEW.md#resolution-status) covers the
+The [resolution record](QA_REVIEW.md#resolution-status) covers the
 regressions and limitations. The default suite passed 47 tests with 514
 assertions and RabbitMQ integration passed 1 test with 27 assertions.
 Strict rejection of repeated scalar multipart fields remains outside this
@@ -265,7 +265,7 @@ Linux host and production verification remain outside this run.
   configuration now gives the same private 503 guidance as a missing
   file (`1d5d05a`). Both regressions failed before the fixes and passed
   afterwards. Chromium confirmed both responses.
-- [x] Verified the [README](README.md) commands in a fresh export without
+- [x] Verified the [README](../README.md) commands in a fresh export without
   local settings, assets or dependencies. Separate Docker names and ports
   kept the running project isolated. Both one-off services exited 0.
   Checked the three default URLs on the existing local stack.
@@ -280,12 +280,12 @@ Linux host and production verification remain outside this run.
 - [x] Reviewed tracked files, Git exclusions, prompt text and documentation
   links. See [entry 009](AI_PROMPTS.md#009-prepare-the-local-release).
 
-No open blocker for the local Compose scope. The [known limitations](README.md#limitations-and-deferred-work)
+No open blocker for the local Compose scope. The [known limitations](../README.md#limitations-and-deferred-work)
 still apply. Publication requires approval. Production deployment is deferred.
 
 ### Optional Make workflow · 2026-12-22
 
-- [x] Added the [command reference](README.md#command-reference) and
+- [x] Added the [command reference](../README.md#command-reference) and
   [verified all 13 targets](AI_PROMPTS.md#010-add-optional-gnu-make-commands)
   on macOS with Docker Desktop. A fresh export started with `make setup`.
   Restart and down/up retained settings, documents and broker data.

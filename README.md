@@ -8,9 +8,11 @@ Only the browser session that uploaded a file can access it. Losing the
 session ends access. Each document expires **24 hours after upload**, even
 if the session is still active.
 
-See [AI prompts and design decisions](AI_PROMPTS.md#how-the-work-was-organized)
-for the development process and [QA review](docs/QA_REVIEW.md#resolution-status)
-for the findings and fixes.
+## Project documentation
+
+- **[AI_PROMPTS.md](docs/AI_PROMPTS.md)** covers the prompts, the reasoning behind them and how they shaped the implementation.
+- [PLAN.md](docs/PLAN.md) describes the architecture, document lifecycle and acceptance criteria.
+- [QA_REVIEW.md](docs/QA_REVIEW.md) records the findings, fixes and verification results.
 
 ## Screenshots
 
@@ -230,5 +232,4 @@ docker run --rm -i --tmpfs /workspace:uid=1000,gid=1000,mode=0755 \
   so messages accumulate. Delivery is at least once. Consumers should
   deduplicate retries by `event_id`.
 
-[Implementation plan](PLAN.md) · [QA review](docs/QA_REVIEW.md) ·
-[Development history](AI_PROMPTS.md) · [Project instructions](AGENTS.md)
+[Project documentation](#project-documentation) · [Project instructions](AGENTS.md)

@@ -1,6 +1,6 @@
 # FileDrop project instructions
 
-Read [PLAN.md](PLAN.md) before starting work. The implementation is approved.
+Read [PLAN.md](docs/PLAN.md) before starting work. The implementation is approved.
 
 ## Project skills
 
@@ -64,8 +64,8 @@ Keep `.agents/skills/` ignored. Never force-add it or substitute global skills.
 ## Documentation and Git
 
 - Keep [README.md](README.md) current with tested setup commands and
-  [PLAN.md](PLAN.md) current with completed, blocked and planned work.
-- Append each significant user prompt to [AI_PROMPTS.md](AI_PROMPTS.md)
+  [PLAN.md](docs/PLAN.md) current with completed, blocked and planned work.
+- Append each significant user prompt to [AI_PROMPTS.md](docs/AI_PROMPTS.md)
   in order. Include the prompt following the language rules above, its purpose,
   why it was structured that way, expected and actual results, verification
   steps, issues found and corrections. Label inferred rationale. Record only

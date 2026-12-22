@@ -21,7 +21,7 @@ instructions shaped the application.
 | [006](#006-independent-filedrop-review) to [008](#008-independently-verify-release-readiness) | I asked for a read-only review first, then fixes and a separate verification pass. I wanted reproducible failures before changing working code. | The review found that an interrupted scheduler could block cleanup for almost a day. Bounded locks and execution timeouts let the next eligible run recover. |
 
 **Tools and model selection.** I used Codex with five
-[project-local skills](AGENTS.md#project-skills). Laravel and PHP guidance
+[project-local skills](../AGENTS.md#project-skills). Laravel and PHP guidance
 covered framework conventions and error handling. The OWASP, database
 and testing skills guided the checks for access control, transactions and
 failure recovery.
@@ -33,7 +33,7 @@ I did not record the model for each earlier stage.
 application against the plan before any fixes. It reproduced failures
 despite a passing suite. The follow-up ran the new regression cases against
 both revisions and checked real processes, files and messages. See the
-[original findings and resolution record](docs/QA_REVIEW.md).
+[original findings and resolution record](QA_REVIEW.md).
 
 ## 001 Prepare the development environment
 
@@ -577,7 +577,7 @@ see the time remaining and reach the file actions on a phone.
 Verified upload, rename, download, delete and session isolation in Chromium
 at 1360 and 390 px. Fixed contrast and an empty heading found by axe. A
 rename draft survived expiry on another page. Captured the four
-[screenshots](README.md#screenshots). Passed 43 tests and one integration
+[screenshots](../README.md#screenshots). Passed 43 tests and one integration
 test. Mobile checks used emulation.
 
 ## 006 Independent FileDrop review
@@ -732,7 +732,7 @@ had a concrete check, such as interrupting the scheduler and observing
 whether cleanup resumed without manually clearing a lock.
 
 Restored the Compose policy and verified [R1–R6 and publisher
-serialization](docs/QA_REVIEW.md#resolution-status). Corrected Apache log
+serialization](QA_REVIEW.md#resolution-status). Corrected Apache log
 pipe ownership after dropping privileges. UID 1000 startup, scheduler
 recovery and overlapping publishers passed. Six distinct events arrived
 across the broker checks. Passed 47 tests and one integration test.
@@ -869,7 +869,7 @@ in its stem returned 201. A download from an unconfigured disk returned 500.
 Commits `8092efd` and `1d5d05a` corrected those responses to 422 and 503.
 The two tests passed with 13 assertions. Chromium confirmed both outcomes.
 
-The [README](README.md) now covers the architecture, startup, configuration,
+The [README](../README.md) now covers the architecture, startup, configuration,
 expiration and message inspection. A fresh export with isolated Docker
 names and ports passed both documented suites (49 tests, 527 assertions
 and 1 integration test, 27 assertions) and the UID 1000 permissions check.
@@ -962,7 +962,7 @@ I kept Make optional and asked for the equivalent Compose commands
 alongside each shortcut so a reviewer with only Docker Desktop could
 still run the application and tests.
 
-Added 13 phony targets and [both quick starts](README.md#quick-start).
+Added 13 phony targets and [both quick starts](../README.md#quick-start).
 The default help and `make help` matched. The command table matched the
 Make dry run. The first build timed out fetching the Composer image.
 Pulling that image separately and rerunning `make setup` succeeded without
