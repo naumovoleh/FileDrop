@@ -157,15 +157,18 @@ final class UploadTest extends TestCase
         foreach (range(0, 20) as $i) {
             DB::table('documents')->insert([
                 'id' => Str::uuid(), 'display_name' => "File <$i>", 'uploaded_at' => $now->copy()->subSeconds($i),
+                'expires_at' => $now->copy()->addDay()->subSeconds($i),
             ] + $row);
         }
         foreach ([['owner_id' => Str::uuid()], ['expires_at' => $now], ['deletion_reason' => 'manual']] as $hidden) {
             DB::table('documents')->insert($hidden + ['id' => Str::uuid(), 'display_name' => 'hidden'] + $row);
         }
         $this->get('/my-files')->assertOk()->assertSee('21 files')->assertSee('2100 bytes')
+            ->assertSee('data-next="'.$now->copy()->addDay()->subSeconds(20)->timestamp.'"', false)
             ->assertSee('File <0>.pdf')->assertDontSee('File <20>.pdf')->assertDontSee('hidden.pdf')
             ->assertDontSee($this->owner)->assertHeader('Cache-Control', 'no-store, private');
         $this->get('/my-files?page=2')->assertSee('File <20>.pdf')->assertSee('2100 bytes');
+        $this->get('/my-files?page=500')->assertSee('Page 2 of 2')->assertSee('File <20>.pdf');
         $this->flushSession();
         $this->get('/my-files')->assertSee('0 files')->assertSee('0 bytes')->assertDontSee('File <0>.pdf');
     }

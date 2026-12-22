@@ -157,7 +157,7 @@ mounts preserve built assets. Verify startup twice without data loss.
 - [x] **M2** — Add migrations, session ownership, validation, private upload and a working list.
 - [x] **M3** — Complete downloads, rename, manual deletion, expiry and transactional outbox.
 - [x] **M4** — Publish to RabbitMQ and prove retry after outage. Verify the full lifecycle before polish.
-- [ ] **M5** — Refine frontend and UX. Verify drag and drop, keyboard controls, responsive layouts, progress, totals, countdowns, empty states and errors.
+- [x] **M5** — Refine frontend and UX. Verify drag and drop, keyboard controls, responsive layouts, progress, totals, countdowns, empty states and errors.
 - [ ] **M6** — Run final acceptance, verify the [local walkthrough](README.md#local-lifecycle-check) and update documentation with observed results.
 
 Use the scaffold's test framework, an isolated MySQL test database, storage
@@ -192,3 +192,7 @@ Record results per milestone and commit locally. Publication requires separate a
   with 328 assertions. The isolated RabbitMQ integration test passed 27
   assertions. With the local broker stopped, two real deletion events stayed
   pending. Both IDs survived publication, requeue inspection and restart.
+- M5 — Chromium at 1280 and 360 px passed upload, rename, download,
+  delete, isolation, keyboard and layout checks. Confirmed real progress,
+  validation, session loss, 413 and cross-page refresh. Full suite passed
+  39 tests with 331 assertions.

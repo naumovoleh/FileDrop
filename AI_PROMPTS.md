@@ -735,3 +735,18 @@ Publication failed and retained both rows. After restart the publisher sent
 both, emptied the outbox and preserved the original IDs, recipient and
 delivery mode 2. Management API inspection with requeue verified both again
 after another restart.
+
+### M5 result, verification and corrections
+
+Added responsive Blade views, transfer progress, validation feedback,
+keyboard-accessible dialogs, countdowns and all-page expiry refresh.
+A Blade syntax failure came from inline size directives. Splitting those
+directives fixed rendering. The browser test now focuses the upload tab
+before triggering the file chooser. At 1280 and 360 px Chromium verified
+drag and drop or keyboard selection, duplicate-submit protection, errors,
+rename, matching download bytes, cancellation, deletion and isolation.
+A throttled 10 MiB upload showed progress from 1% through 100% before
+validation. Apache returned 413 for a 13 MiB request. Session loss produced
+419. In a disposable container a second-page expiry refreshed the first
+page from 21 to 20 files and from 7,266 to 6,920 bytes. Focused tests
+passed (34 tests) and the full Docker suite passed (39 tests, 331 assertions).

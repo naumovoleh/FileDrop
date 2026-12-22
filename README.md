@@ -34,6 +34,15 @@ Use `docker compose logs settings init php scheduler` to diagnose startup.
 If Buildx cannot write its activity file in a restricted session, prefix the
 build command with `BUILDX_CONFIG="$(mktemp -d)"`.
 
+## Using FileDrop
+
+Choose or drop one PDF or DOCX up to 10 MiB and select **Upload file**.
+The progress bar measures transfer. Validation finishes before the browser
+opens [My Files](http://127.0.0.1:8080/my-files). Use the same browser and
+hostname. Each session has a separate list. Rename changes the stem only.
+The totals include all pages. The earliest expiry updates the list even
+when that file is on another page.
+
 ## Test in Docker
 
 ```sh

@@ -24,9 +24,12 @@ final class DocumentController extends Controller
     {
         $now = now()->startOfSecond();
         $visible = Document::visibleTo($request->session()->get('owner_id'), $now);
-        $totals = (clone $visible)->selectRaw('COUNT(*) AS files, COALESCE(SUM(size_bytes), 0) AS bytes')->first();
+        $totals = (clone $visible)
+            ->selectRaw('COUNT(*) AS files, COALESCE(SUM(size_bytes), 0) AS bytes, MIN(expires_at) AS next_expiry')
+            ->first();
+        $page = min(max(1, $request->integer('page')), max(1, (int) ceil($totals->files / 20)));
         $documents = $visible->latest('uploaded_at')->orderByDesc('id')
-            ->paginate(20, ['id', 'display_name', 'extension', 'size_bytes', 'expires_at'], total: (int) $totals->files);
+            ->paginate(20, ['id', 'display_name', 'extension', 'size_bytes', 'expires_at'], page: $page, total: (int) $totals->files);
 
         return view('documents', compact('documents', 'totals', 'now'));
     }
@@ -34,6 +37,7 @@ final class DocumentController extends Controller
     public function store(UploadDocumentRequest $request, DocumentUploadService $uploads): JsonResponse
     {
         $document = $uploads->store($request->file('file'), $request->session()->get('owner_id'));
+        $request->session()->flash('notice', 'File uploaded.');
 
         return response()->json(['id' => $document->id], 201);
     }
@@ -69,12 +73,15 @@ final class DocumentController extends Controller
             $document->save();
         });
 
+        $request->session()->flash('notice', 'File renamed.');
+
         return response()->noContent();
     }
 
     public function destroy(Request $request, string $id, DocumentDeletionService $deletions): Response
     {
         $done = $deletions->manual($id, $request->session()->get('owner_id'));
+        $request->session()->flash('notice', $done ? 'File deleted.' : 'File hidden. Removal will retry automatically.');
 
         return response()->noContent($done ? 204 : 202);
     }
