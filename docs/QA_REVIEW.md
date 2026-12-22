@@ -1,5 +1,69 @@
 # FileDrop independent review · 2026-12-22
 
+## Resolution status
+
+**2026-12-22 · The release blocker identified in the original review is
+resolved for the local Compose stack.** R1–R6 and publisher contention
+were retested. The original decision and observations below describe
+`fc63467`. They are retained as development history.
+
+| Finding | Resolution | Verification |
+| --- | --- | --- |
+| Working copy | Restored `never` in `compose.yaml`. This matches Git HEAD. | `docker compose config --quiet` passed. |
+| R1 · Resolved · `a7548b1` | Each scheduled command uses GNU timeout with a 45-second limit, five-second kill grace and its own one-minute overlap lock. | Restarted the real scheduler with both queries blocked. Both jobs recovered automatically. Also held cleanup past its deadline. See below. |
+| R2 · Resolved · `1115523` | The image entrypoint matches the checkout UID on Linux, prepares mounted volumes and Apache log pipes, then drops to `www-data`. | UID 1000, mode 0755 checkout on a Linux Docker volume. Both Apache and scheduler ran as UID 1000, `.env` was 0600, and HTTP returned 200. Docker Desktop bind mount also returned 200 as UID 33. See `tests/Docker/permissions.sh`. |
+| R3 · Resolved · `3e46f87` | Both reads now run inside a short transaction with the same cutoff. Rendering occurs afterwards. | `DocumentListTest` committed a deletion on another MySQL connection between reads. The first page kept the row and its total. The next request showed zero. Requires the stack's repeatable-read isolation. |
+| R4 · Resolved · `50542b7` | Match the main Override namespace with the content-types namespace. | The malformed fixture returned 422 in PHPUnit and Chromium. A valid DOCX uploaded and downloaded byte for byte. |
+| R5 · Resolved · `c92c531` | Strip Unicode separators at both edges before checking the stem and suffix. | Chromium returned 422 for a blank stem and a suffix followed by a nonbreaking space. A valid padded name downloaded as `Trimmed.pdf`. Control-character rejection remained covered. |
+| R6 · Resolved · `e91e827` | HTML download failures now show retry guidance and a link back to My Files. JSON clients retain the 503 message. | Made an owned PDF unreadable. Chromium returned 503 with private no-store headers and a working return link. PHPUnit checked the missing object and JSON responses. |
+| Publisher contention · Resolved · `d2fff1d` | A shared 60-second cache lock covers the full publication pass. A monotonic 35-second cutoff leaves time for the last confirm. | Both manual versus scheduled and manual versus manual scenarios produced one copy per event in the observed runs. |
+
+### Recovery evidence
+
+The disposable stack used MySQL 8.4 and RabbitMQ with the database cache.
+The times below are UTC. No manual lock clearing was used.
+
+1. With one due file and one pending event, held write locks on the two
+   tables. Ran `php artisan schedule:run` in the scheduler at 14:41:26.
+   MySQL showed both reads waiting and three independent cache locks.
+   Restarted the scheduler container and let the database locks release.
+2. At 14:42:00 the overlap locks still applied. At 14:43:00 the scheduler
+   ran both commands. The expired row and bytes disappeared. RabbitMQ
+   received the original pending ID. The newly created expiry event stayed
+   in the outbox until the next publication pass.
+3. Held three outbox rows for update for 19 seconds. Started the scheduled
+   commands and then two direct publishers while the first outbox delete
+   waited. Both direct runs reported an active publisher. The three IDs
+   arrived once each after releasing the rows.
+4. In that same pass, held the documents table for 65 seconds. The blocked
+   cleanup started at 14:43:23. Its PHP process and timeout wrapper had
+   exited by 14:44:09 and the schedule lock was released. The MySQL server
+   could still show the blocked read until the table lock was released.
+5. Stopped RabbitMQ and manually deleted two more documents. Publication
+   failed, both rows remained, and the publisher lock was released. Restarted
+   the broker and held both rows for update for six seconds while starting
+   two direct publishers. One sent both events and the other skipped.
+   Final AMQP inspection found six messages with six matching IDs across
+   all scenarios. The outbox was empty.
+
+Five tests for R3–R6 failed on the original code and passed after the fixes.
+The focused runs passed 38 tests (304 assertions) and 9 tests (210 assertions).
+The full `docker compose run --rm php php artisan test` run passed 47 tests
+(514 assertions). Adding `tests/Integration` as the test path passed the
+separate RabbitMQ test (27 assertions). Pint passed 43 files. Composer
+validation and platform requirements passed. Both suites passed again on
+a fresh export of `a7548b1`. Repeating `docker compose up -d --build` kept
+the same settings checksum and private test file visible to the scheduler.
+
+The hard wall-clock limit applies to scheduled jobs. A manual publisher
+checks the time before each send and may finish an in-flight operation.
+An interrupted send after broker acceptance can still be retried with
+the same event ID. Consumer deduplication remains necessary. The Linux
+filesystem test ran inside Docker Desktop on macOS. A separate native
+Linux host and production load were outside this verification.
+
+## Original review
+
 Reviewed `main` at `fc63467` against [PLAN.md](../PLAN.md). No React/Inertia.js
 detected — applying Laravel OWASP checklist only. The UI uses Blade and jQuery.
 

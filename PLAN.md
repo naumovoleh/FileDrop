@@ -124,6 +124,9 @@ the durable `filedrop.email.requests` queue using this v1 contract.
 ```
 
 Schedule `notifications:publish` every minute, independently of cleanup.
+Limit each scheduled command to 45 seconds with a five-second termination
+grace period and its own one-minute overlap lock. All publishers also
+share a 60-second cache lock. Stop starting new sends after 35 seconds.
 Declare the queue idempotently. Use the default exchange, the queue name
 as routing key, mandatory routing and `message_id = event_id`.
 Publish outside SQL with bounded waits.
@@ -221,11 +224,18 @@ The [2026-12-22 review](docs/QA_REVIEW.md) verified the committed tree at
 `fc63467` in a disposable Compose project. Both suites passed again. The
 review found failure cases outside the original acceptance checks.
 
-- [ ] **Release blocker** — Bound the lifetime of abandoned scheduler locks
-  and verify automatic recovery after interrupting cleanup and publication.
-- [ ] Verify setup with a non-writable checkout for the container user on
-  Linux. Support or document the required UID and permissions.
-- [ ] Address inconsistent list snapshots, DOCX content type namespaces,
-  Unicode rename validation and download error guidance. Add regressions.
-- [ ] Decide whether to serialize direct and scheduled publishers and
-  whether repeated scalar file fields need strict rejection at ingress.
+- [x] **R1** — Both interrupted jobs recovered on the first eligible tick
+  without clearing locks. A blocked cleanup was terminated within its budget.
+- [x] **R2** — Restored `pull_policy: never`. Verified startup on a Linux
+  volume owned by UID 1000 with mode 0755 and non-root application processes.
+- [x] **R3–R6** — Verified a shared MySQL read snapshot, DOCX override
+  namespace checks, Unicode separator trimming and HTML download guidance.
+- [x] **Publisher** — A scheduled publisher excluded two manual runs.
+  Two direct commands also competed after a broker outage. Six distinct
+  events arrived once each across the checks. At-least-once delivery remains.
+
+The [resolution record](docs/QA_REVIEW.md#resolution-status) covers the
+regressions and limitations. The default suite passed 47 tests with 514
+assertions and RabbitMQ integration passed 1 test with 27 assertions.
+Strict rejection of repeated scalar multipart fields remains outside this
+change. Publication and production deployment are deferred.

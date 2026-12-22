@@ -105,6 +105,14 @@ Use disposable local data only. Change `DELETION_NOTIFICATION_EMAIL` in
 event. A failed deletion stays hidden and retries every minute. A broker
 outage leaves requests in MySQL until RabbitMQ confirms them.
 
+The two scheduled commands run independently. Each gets 45 seconds plus
+5 seconds to terminate. An abandoned scheduler lock expires after one
+minute. Allow for the following minute tick when checking recovery.
+Manual and scheduled publishers share a separate 60-second lock. A
+competing invocation reports `Another publisher is running.` and exits.
+After 35 seconds a publisher stops starting new sends. Pending events
+stay in MySQL for the next run.
+
 1. Run `docker compose up -d --build`. Open [Upload](http://127.0.0.1:8080),
    upload two test files and open My Files. Save both UUIDs from the
    download links. Delete the second file manually.
@@ -144,17 +152,16 @@ then publish. This skips the wait and does not verify scheduler execution.
 
 ## Local acceptance results
 
-The [independent review](docs/QA_REVIEW.md) reproduced the normal lifecycle
-and identified a release blocker. Restarting the scheduler during a task
-can leave a lock for up to 24 hours. Direct publishers can also overlap.
-See the report for recovery checks and Linux checkout permission requirements.
+The [review follow-up](docs/QA_REVIEW.md#resolution-status) covers scheduler
+restart recovery, concurrent publishers, Linux volume permissions and
+regressions for list consistency, validation and download failures.
 
 Verified on 2026-12-22 with PHP 8.4.29, Laravel 13.48.0 and PHPUnit 12.5.50.
 
 - A clean Git export started without `.env` or `vendor/` using isolated
   Docker names and ports. Rebuilding the main stack preserved the app key,
   database and shared private storage.
-- The default suite passed 43 tests with 476 assertions. The real RabbitMQ
+- The default suite passed 47 tests with 514 assertions. The real RabbitMQ
   suite passed 1 test with 27 assertions. Composer validation, platform checks,
   dependency audits, Pint and the JavaScript syntax check passed.
 - Chromium verified PDF and DOCX operations at 1360 and 390 px, real upload

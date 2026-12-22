@@ -983,3 +983,124 @@ event IDs. No application fixes were made during this review. A separate
 uncommitted `pull_policy` edit appeared after the clean export. Compose
 rejected `never3` in the working copy. The edit was left untouched and
 excluded from the review commit.
+
+## 010 Resolve the FileDrop review findings
+
+2026-12-22
+
+### Original prompt
+
+```text
+I've reviewed QA_REVIEW.md.
+
+I agree with the confirmed findings and want to resolve
+them before release.
+
+Please address R1 through R6, along with the concurrent
+RabbitMQ publisher issue.
+
+A few implementation priorities:
+
+R1 — Scheduler recovery
+
+Use explicit, bounded lock lifetimes and enforce reasonable
+command execution limits. Verify automatic recovery after
+an interrupted scheduler process.
+
+R2 — Docker compatibility
+
+Fix the Linux filesystem permission issue while preserving
+the existing single-command startup experience.
+
+Avoid globally writable permissions or running application
+workers as root.
+
+R3–R6
+
+Apply focused corrections for the inconsistent document
+totals, DOCX namespace validation, Unicode filename
+validation and download error feedback.
+
+RabbitMQ
+
+Prevent unnecessary duplicate publishing when scheduled
+and manually triggered publishers run concurrently.
+
+Keep the existing lightweight outbox architecture,
+stable event IDs and at-least-once delivery semantics.
+
+Also inspect the uncommitted compose.yaml change mentioned
+in the report and restore the invalid never3 value to
+the intended never policy, preserving unrelated changes.
+
+Keep the implementation simple.
+
+Do not introduce new infrastructure, additional service
+layers or unrelated functionality.
+
+Leave optional improvements outside the current scope
+unless they can be addressed through small, justified changes.
+
+Add regression tests for the confirmed issues and rerun
+both the complete test suite and integration tests.
+
+Repeat the relevant real-world verification scenarios,
+especially scheduler restart recovery and concurrent
+RabbitMQ publishing.
+
+Update QA_REVIEW.md with the resolution status of each
+finding, preserving the original findings as development
+history.
+
+Update PLAN.md and AI_PROMPTS.md.
+
+Create focused Git commits for the verified corrections.
+
+Provide a concise summary of resolved issues, actual
+verification results and remaining limitations.
+
+Do not push to GitHub yet.
+```
+
+### Purpose and rationale
+
+Resolve the confirmed release issues while retaining the existing
+architecture. Inferred rationale — naming the findings and requiring
+real restart and concurrency tests keeps the scope focused and makes
+the results comparable with the initial review.
+
+### Expected result
+
+Bounded scheduler recovery, non-root Linux workers, consistent totals,
+stricter validation, useful download errors and serialized publishers.
+Preserve history, add regression coverage and keep commits local.
+
+### Actual result and verification
+
+The [resolution record](docs/QA_REVIEW.md#resolution-status) maps R1–R6
+and publisher contention to their individual commits. Restoring `never`
+matched the tracked Compose file. No unrelated changes were present.
+The clean export of `a7548b1` started with `docker compose up -d --build`
+using isolated ports, image name and volumes on Docker Desktop. The Linux
+checkout volume was owned by UID 1000 with mode 0755. Apache and the
+scheduler ran as UID 1000. The Docker permissions regression passed.
+
+Five tests reproduced the original list, validation and download failures.
+After the fixes the full suite passed 47 tests with 514 assertions and
+the separate integration run passed 1 test with 27 assertions. Pint,
+Composer validation and platform checks passed. Chromium confirmed upload,
+rename and download behavior, including the HTML 503 recovery link.
+Interrupted jobs resumed without clearing locks. Real RabbitMQ checks
+found one copy of each of six events across restart, contention and outage
+scenarios. This observation does not guarantee exactly-once delivery.
+
+### Issues found and corrections
+
+The first entrypoint revision prevented Apache from reopening its log
+pipes after dropping privileges. Adjusted pipe ownership before starting
+Apache and verified HTTP 200 on both mount types. Refreshing a temporary
+copy during the first setup invalidated the MySQL initialization script's
+bind mount. Recreated only the disposable database and repeated startup
+from a clean export with stable mounts. Corrected the fixture formatting
+flagged by Pint. The review retains the remaining testing limits, including
+native Linux host coverage and uncertain broker acknowledgements.
