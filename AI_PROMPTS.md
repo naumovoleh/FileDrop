@@ -154,3 +154,247 @@ The installer verified each directory against the pinned revision.
 
 The new access resolved the write restriction from entry 001. The existing
 installer completed without changes.
+
+## 003 Review and plan FileDrop
+
+2026-12-22
+
+### Original prompt
+
+```text
+We're building FileDrop, a web application for temporary
+storage and management of PDF and DOCX documents.
+
+Before writing any code, I want you to review my
+requirements and architectural decisions, identify
+anything I may have overlooked and create a detailed
+implementation and testing plan.
+
+Read AGENTS.md and use the relevant installed skills.
+
+## Product requirements
+
+Users should be able to upload PDF and DOCX files
+asynchronously through a web interface.
+
+The maximum file size is 10 MiB.
+
+File metadata must be stored in MySQL.
+
+A separate document management page should allow users
+to view and manually delete their uploaded documents.
+
+Files must be automatically deleted 24 hours after upload.
+
+Both manual and automatic deletion must generate an
+email notification request through RabbitMQ.
+
+The recipient email address should be configurable
+through the .env file.
+
+## Technology stack
+
+- Laravel 13 and PHP 8.4
+- MySQL
+- RabbitMQ
+- Bootstrap 5
+- jQuery
+- Blade
+- Docker Compose
+
+## My architectural decisions
+
+File storage
+
+Use Laravel private storage and its native filesystem
+abstraction.
+
+Never use original filenames for physical storage.
+Generate UUID-based filenames instead, for example:
+
+550e8400-e29b-41d4-a716-446655440000.pdf
+
+This prevents filename collisions, accidental overwrites
+and unsafe filename handling.
+
+Keep original filenames as metadata.
+
+Make the storage disk configurable so we can potentially
+switch to S3 in the future. Use local storage for now.
+
+File security
+
+Combine multiple validation mechanisms, including
+extensions, file size, MIME types, file signatures
+and actual document structure.
+
+Pay particular attention to DOCX validation since
+DOCX files are ZIP-based containers.
+
+Document expiration
+
+Store an individual expires_at timestamp for each
+document upon successful upload.
+
+Use UTC and Laravel Scheduler to check for expired
+documents every minute.
+
+Expired documents should become inaccessible immediately,
+even before physical cleanup runs.
+
+Document deletion
+
+Avoid duplicating deletion logic.
+
+Create a shared DocumentDeletionService used by both
+the controller and the scheduled cleanup command.
+
+Support two deletion reasons: manual and expired.
+
+Consider concurrent deletion requests, missing files
+and partial failures between MySQL and file storage.
+
+RabbitMQ
+
+We only need a producer that publishes structured JSON
+notification requests.
+
+No SMTP integration, email consumer or actual email
+delivery is required.
+
+Include RabbitMQ Management UI so messages can be
+inspected manually.
+
+Consider what happens if RabbitMQ is temporarily
+unavailable during document deletion.
+
+Suggest a simple, reliable recovery mechanism.
+Consider a lightweight transactional outbox if justified.
+
+Document ownership
+
+We don't need registration or user accounts.
+
+Associate documents with the current browser session
+and enforce ownership on the server for every operation.
+
+Consider session lifetime and user privacy.
+
+Document management
+
+Create two pages: Upload and My Files.
+
+Additionally, implement secure downloads and display
+name editing.
+
+Renaming must not change the physical filename,
+file extension or expiration timestamp.
+
+Document previews are outside the current scope.
+
+Infrastructure
+
+Run everything through Docker Compose, including
+the scheduler.
+
+No local PHP, Composer, MySQL, RabbitMQ, Node.js
+or manual cron configuration should be required.
+
+Use persistent volumes and shared document storage
+between the application and scheduler.
+
+Aim for a simple startup using:
+
+docker compose up -d --build
+
+Frontend
+
+Create a clean, modern SaaS-style interface with
+drag-and-drop uploads, real upload progress,
+responsive layouts and clear user feedback.
+
+We'll refine the design separately.
+
+Testing
+
+Automated tests are mandatory.
+
+Cover critical business logic, file validation,
+session isolation, CRUD operations, expiration,
+RabbitMQ publishing and failure recovery.
+
+Make expiration testable without waiting 24 hours.
+
+## Expected output
+
+Create a comprehensive PLAN.md containing:
+
+- Product requirements.
+- Architecture and technical decisions.
+- Database schema and indexes.
+- Document lifecycle.
+- RabbitMQ message structure.
+- Docker infrastructure.
+- Implementation milestones.
+- Testing and acceptance criteria.
+- Progress checkboxes.
+
+Separate original requirements from additional
+product decisions.
+
+The plan should provide enough context for another
+AI agent to implement the application independently.
+
+Review my decisions critically and suggest improvements
+where necessary.
+
+Keep the architecture proportional to the size of
+the application. Prefer native Laravel solutions
+and avoid unnecessary dependencies.
+
+Commit the planning documentation locally.
+
+Present the proposed architecture and implementation
+plan for my review before writing application code.
+```
+
+### Purpose
+
+Review the proposed architecture and give the next implementer a testable
+plan without starting application development.
+
+### Why I structured the prompt this way
+
+Inferred from the request. The product brief establishes the required
+behavior, then calls out design choices and failure cases for review.
+The requested handoff and review gate keep additional decisions visible
+before implementation begins.
+
+### Expected result
+
+A locally committed English plan with separate requirements and proposals,
+schema, lifecycle, broker contract, infrastructure, milestones and test gates.
+
+### Actual result
+
+[PLAN.md](PLAN.md) maps eight requirement groups to milestones and acceptance
+checks. It proposes immediate access cutoff, resumable physical deletion,
+a transactional outbox and a producer with at-least-once delivery.
+The product defaults await review. No application or infrastructure code
+changed. No application tests ran because there is no scaffold.
+
+### How I verified the implementation
+
+Read the project instructions, existing plan and all five local skill
+guides. Reviewed the Compose and PHP image definitions, ran the PHP version
+and module checks in the container and checked the proposed design against
+the references linked in the plan. Reviewed the lifecycle against concurrent
+requests, process crashes and an unavailable broker. Parsed the JSON example,
+compared the logged prompt with the original and checked the Git diff.
+
+### Issues found and corrections
+
+The CLI image lacks pdo_mysql, zip and qpdf. Their installation and checks
+are planned for M1. The plan distinguishes expiry from physical cleanup and
+broker acceptance from email delivery. These remain design decisions pending
+implementation and tests.
