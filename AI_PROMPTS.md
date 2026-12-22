@@ -700,3 +700,12 @@ documentation, local milestone commits and a report of outstanding risks.
   reinstalling dependencies, so setup checks the Composer manifests before
   reinstalling. The project keeps its original instructions and prompt log
   instead of the skeleton's documentation.
+
+### M2 result, verification and corrections
+
+Migrated the document and outbox tables. Added asynchronous private uploads
+and session-scoped listing. Ran UploadTest, then the full Docker suite
+(27 tests, 153 assertions), Pint and a Chromium smoke check of both pages.
+The first boundary test exposed compressed padding in the DOCX fixture.
+Writing a new uncompressed member produced exactly 10,485,760 bytes.
+The database and stored bytes matched for both formats.

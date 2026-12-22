@@ -154,7 +154,7 @@ mounts preserve built assets. Verify startup twice without data loss.
 
 - [x] **M0** — Dockerized PHP CLI workspace, local skills and revised plan.
 - [x] **M1** — Scaffold Laravel after approval. Verify clean Compose startup and baseline tests.
-- [ ] **M2** — Add migrations, session ownership, validation, private upload and a working list.
+- [x] **M2** — Add migrations, session ownership, validation, private upload and a working list.
 - [ ] **M3** — Complete downloads, rename, manual deletion, expiry and transactional outbox.
 - [ ] **M4** — Publish to RabbitMQ and prove retry after outage. Verify the full lifecycle before polish.
 - [ ] **M5** — Refine frontend and UX. Verify drag and drop, keyboard controls, responsive layouts, progress, totals, countdowns, empty states and errors.
@@ -182,3 +182,6 @@ Record results per milestone and commit locally. Publication requires separate a
   startup passed. The repeat kept the same `.env`, migrations and private
   test file. Apache and the management interface responded. PHPUnit 12.5.50
   passed the isolated MySQL baseline (1 test, 5 assertions).
+- M2 — UploadTest passed 26 tests. Full suite passed 27 tests with 153
+  assertions. Verified exact 10 MiB PDF and DOCX uploads, session scoping,
+  two-page totals, CSRF, invalid files, rollback and lost confirmation.
