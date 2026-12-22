@@ -750,3 +750,31 @@ validation. Apache returned 413 for a 13 MiB request. Session loss produced
 419. In a disposable container a second-page expiry refreshed the first
 page from 21 to 20 files and from 7,266 to 6,920 bytes. Focused tests
 passed (34 tests) and the full Docker suite passed (39 tests, 331 assertions).
+
+### M6 result, verification and corrections
+
+Started a fresh Git export without vendor or local settings under separate
+Compose names and ports, then removed that disposable stack. Tested the
+README flow against the main local stack. A targeted MySQL update affected
+one row. My Files and both download checks reflected the cutoff before
+cleanup. The next minute tick removed the expired object and its metadata.
+Authenticated to RabbitMQ Management and verified both document IDs using
+requeue mode. Chromium reported an unload policy message in the broker's
+bundled jQuery. Login and message inspection both worked. The three
+documented loopback URLs opened in Playwright.
+
+The HTTP check found duplicate nosniff headers. Apache now replaces the
+application header and the repeated download had one nosniff value and
+identical bytes. Scheduler error logs use the daily channel because
+background commands redirect standard error. Added HTTPS cookie and
+rate-limit regression checks. An in-memory expanded ZIP fixture exceeded
+the PHP test process budget. A sparse temporary file exercises the same
+limit with bounded test memory. Test configuration fixes the disk to local.
+
+Ran Compose validation and rebuild, focused tests (30 passed), the full
+Docker suite (42 tests, 465 assertions) and the separate real RabbitMQ suite
+(1 test, 27 assertions). Composer validation, platform checks, both package
+audits, Pint on 40 files, node --check and Git diff checks passed.
+Seven requeued test messages remain for local inspection. No application
+documents or pending events remain. The stack is running. No push or
+production deployment was performed.

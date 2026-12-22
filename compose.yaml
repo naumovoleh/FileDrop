@@ -76,6 +76,9 @@ services:
 
   scheduler:
     <<: *app
+    environment:
+      # Background schedule commands redirect their standard error to /dev/null.
+      LOG_CHANNEL: daily
     depends_on:
       init:
         condition: service_completed_successfully

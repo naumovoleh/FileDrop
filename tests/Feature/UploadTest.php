@@ -77,6 +77,12 @@ final class UploadTest extends TestCase
             yield $label => ['a.docx', fn () => Documents::docx($parts)];
         }
         yield 'large XML' => ['a.docx', fn () => Documents::docx(['word/document.xml' => str_repeat('a', 8388609)])];
+        yield 'expanded total' => ['a.docx', function (): string {
+            $part = tmpfile();
+            ftruncate($part, 50 * 1024 * 1024);
+
+            return Documents::docx(['media.bin' => $part]);
+        }];
         yield 'too many parts' => ['a.docx', fn () => Documents::docx(array_fill_keys(
             array_map(fn (int $i): string => "p$i", range(1, 998)), 'x'
         ))];

@@ -31,6 +31,7 @@ Keep `.env` and the Docker volumes together. Rebuilding preserves both.
 Changing bootstrap passwords in `.env` will not rotate accounts in existing
 volumes. Stop with `docker compose down` and omit `-v` to retain local data.
 Use `docker compose logs settings init php scheduler` to diagnose startup.
+Background command warnings go to the daily logs in `storage/logs/`.
 If Buildx cannot write its activity file in a restricted session, prefix the
 build command with `BUILDX_CONFIG="$(mktemp -d)"`.
 
@@ -42,6 +43,12 @@ opens [My Files](http://127.0.0.1:8080/my-files). Use the same browser and
 hostname. Each session has a separate list. Rename changes the stem only.
 The totals include all pages. The earliest expiry updates the list even
 when that file is on another page.
+
+The browser session cookie expires on close and the server allows 24 hours
+of inactivity. A new session cannot recover old files. The server checks
+expiry on each operation and limits requests to 120 per minute per IP.
+The default `DOCUMENTS_DISK=local` stores private data in a named volume.
+Keep old disks available until their documents have been removed.
 
 ## Test in Docker
 
@@ -61,7 +68,9 @@ settings and reads back both requests. It deletes its own vhost on exit.
 ## Local lifecycle check
 
 Use disposable local data only. Change `DELETION_NOTIFICATION_EMAIL` in
-`.env` to configure the recipient. This project publishes requests only.
+`.env` to configure the recipient. The address is saved with each deletion
+event. A failed deletion stays hidden and retries every minute. A broker
+outage leaves requests in MySQL until RabbitMQ confirms them.
 
 1. Run `docker compose up -d --build`. Open [Upload](http://127.0.0.1:8080),
    upload two test files and open My Files. Save both UUIDs from the
@@ -89,18 +98,40 @@ Use disposable local data only. Change `DELETION_NOTIFICATION_EMAIL` in
 4. In another terminal, run `docker compose exec php php artisan notifications:publish`
    to publish pending requests immediately. If the scheduler has already
    published, there may be nothing left to send. Open [RabbitMQ Management](http://127.0.0.1:15672)
-   using the local management credentials. Select the app vhost, then
-   **Queues and Streams → filedrop.email.requests → Get messages**. Choose
-   a [requeue mode](https://www.rabbitmq.com/docs/http-api-reference)
-   and fetch both messages. Match the document IDs, distinct event IDs,
+   using the local management credentials. Open the
+   [request queue](http://127.0.0.1:15672/#/queues/filedrop/filedrop.email.requests)
+   and expand **Get messages**. Choose **Nack message requeue true**,
+   request enough messages to include earlier tests and click **Get Message(s)**.
+   Match the two document IDs, distinct event IDs,
    configured recipient and reasons `manual` and `expired`. No email is sent.
 
 For a faster check of the cleanup logic, run
 `docker compose exec php php artisan documents:cleanup` after step 2 and
 then publish. This skips the wait and does not verify scheduler execution.
 
+## Local acceptance results
+
+Verified on 2026-12-22 with PHP 8.4.29, Laravel 13.48.0 and PHPUnit 12.5.50.
+
+- A clean Git export started without `.env` or `vendor/` using isolated
+  Docker names and ports. Rebuilding the main stack preserved the app key,
+  database and shared private storage.
+- The default suite passed 42 tests with 465 assertions. The real RabbitMQ
+  suite passed 1 test with 27 assertions. Composer validation, platform checks,
+  dependency audits, Pint and the JavaScript syntax check passed.
+- Chromium verified PDF and DOCX operations at 1280 and 360 px, real upload
+  progress, session isolation and automatic totals refresh across pages.
+  The walkthrough confirmed a 404 before scheduled removal, followed by
+  physical cleanup and both messages in the management UI.
+- With RabbitMQ stopped, deletion still worked. Publishing after recovery
+  drained both outbox rows. The messages retained their IDs after a broker
+  restart. See [the verification record](PLAN.md#verification-record).
+
 ## Limitations and deferred work
 
+- This is a local HTTP stack. Before public deployment configure HTTPS,
+  production credentials, restricted broker permissions and storage quotas.
+  The local RabbitMQ account can administer the test vhost.
 - [Layered upload checks](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)
   can accept damaged, encrypted or active PDFs. Basic DOCX checks cover only
   selected parts. Keep downloads private and attachment-only. Assess malware

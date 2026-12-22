@@ -46,7 +46,11 @@ final class Documents
             $zip = new ZipArchive;
             $zip->open($path, ZipArchive::OVERWRITE);
             foreach (array_filter($parts) as $name => $contents) {
-                $zip->addFromString($name, $contents);
+                if (is_resource($contents)) {
+                    $zip->addFile(stream_get_meta_data($contents)['uri'], $name);
+                } else {
+                    $zip->addFromString($name, $contents);
+                }
             }
             if ($encrypt) {
                 $zip->setEncryptionName('word/document.xml', ZipArchive::EM_AES_256, 'test');

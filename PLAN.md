@@ -158,7 +158,7 @@ mounts preserve built assets. Verify startup twice without data loss.
 - [x] **M3** — Complete downloads, rename, manual deletion, expiry and transactional outbox.
 - [x] **M4** — Publish to RabbitMQ and prove retry after outage. Verify the full lifecycle before polish.
 - [x] **M5** — Refine frontend and UX. Verify drag and drop, keyboard controls, responsive layouts, progress, totals, countdowns, empty states and errors.
-- [ ] **M6** — Run final acceptance, verify the [local walkthrough](README.md#local-lifecycle-check) and update documentation with observed results.
+- [x] **M6** — Run final acceptance, verify the [local walkthrough](README.md#local-lifecycle-check) and update documentation with observed results.
 
 Use the scaffold's test framework, an isolated MySQL test database, storage
 fakes and representative real fixtures. Run focused tests, then
@@ -196,3 +196,9 @@ Record results per milestone and commit locally. Publication requires separate a
   delete, isolation, keyboard and layout checks. Confirmed real progress,
   validation, session loss, 413 and cross-page refresh. Full suite passed
   39 tests with 331 assertions.
+- M6 — Clean checkout startup and the README walkthrough passed. MySQL
+  enforced the cutoff before the minute tick. The scheduler removed bytes
+  and metadata. Verified both reasons in RabbitMQ Management. Final Docker
+  runs passed 42 tests (465 assertions) and 1 isolated broker test (27
+  assertions). Platform checks, audits, Pint and JS syntax checks passed.
+  No blocked milestones. Production work and publication remain deferred.
