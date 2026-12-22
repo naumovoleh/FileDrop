@@ -34,7 +34,7 @@ final class DocumentFile implements ValidationRule
         $name = $value->getClientOriginalName();
         if ($name !== $value->getClientOriginalPath() || mb_strlen($name) > 255
             || ! preg_match('~^[^\p{C}/\\\\:]+\\.(pdf|docx)$~iuD', $name)
-            || trim(pathinfo($name, PATHINFO_FILENAME), ' .') === '') {
+            || ! preg_match('/[^.\p{Z}]/u', pathinfo($name, PATHINFO_FILENAME))) {
             $fail('Use a valid PDF or DOCX filename without path characters.');
 
             return;

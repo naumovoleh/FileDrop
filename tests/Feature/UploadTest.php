@@ -58,6 +58,7 @@ final class UploadTest extends TestCase
         yield 'wrong suffix' => ['a.docx', Documents::pdf()];
         yield 'wrong signature' => ['a.pdf', 'text'];
         yield 'path' => ['../a.pdf', Documents::pdf()];
+        yield 'blank Unicode stem' => ["\u{00a0}.\u{2003}.pdf", Documents::pdf()];
         yield 'control' => ["x\n.pdf", Documents::pdf()];
         yield 'unsupported' => ['a.exe', Documents::pdf()];
         yield 'ordinary zip' => ['a.docx', fn () => Documents::docx([
