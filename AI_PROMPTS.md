@@ -896,3 +896,90 @@ selection heading until a file is chosen. The repeated axe WCAG A/AA and
 best-practice checks found no violations in the tested journeys. Mobile
 verification used touch emulation in Chromium. Physical devices, other
 browser engines and screen readers were not tested.
+
+## 009 Independent FileDrop review
+
+2026-12-22
+
+### Original prompt
+
+```text
+Act as an independent senior Laravel engineer and
+QA reviewer.
+
+Review the complete FileDrop repository against
+the requirements in PLAN.md.
+
+Read AGENTS.md and use the relevant installed skills.
+
+Inspect the actual implementation without assuming
+that previous AI-generated code or documentation
+is correct.
+
+Pay particular attention to:
+
+- File upload security and private storage.
+- Session-based access control.
+- Document expiration and deletion.
+- Database and filesystem consistency.
+- RabbitMQ publishing and failure recovery.
+- Concurrent operations and duplicate notifications.
+- Laravel conventions and code quality.
+- Unnecessary complexity and duplicated logic.
+- Automated test coverage.
+- Docker configuration and reproducibility.
+
+Run the complete automated test suite.
+
+Verify the application using the actual Docker
+environment, MySQL, RabbitMQ and a real browser.
+
+Test manual and automatic deletion, broker downtime,
+notification recovery and session isolation.
+
+Verify startup from a clean project copy using
+an isolated Docker environment.
+
+Do not modify application code during the initial review.
+
+Report confirmed issues with severity, location,
+impact and recommended fixes.
+
+Separate actual defects from optional improvements.
+
+Provide a requirements checklist and release readiness
+assessment.
+
+Clearly distinguish verified results from untested
+scenarios.
+```
+
+### Purpose and rationale
+
+Review the implementation against the approved plan. Inferred rationale
+— running the real stack and separating the review from fixes preserves
+the evidence for each finding and tests assumptions behind earlier results.
+
+### Expected result
+
+A release decision, requirements checklist, confirmed defects with fixes,
+optional improvements and explicit limits on what was verified.
+
+### Actual result and verification
+
+The [review report](docs/QA_REVIEW.md) records the source locations, exact
+test commands, browser journeys and controlled failure cases. A clean export
+of `fc63467` started twice on Docker Desktop. PHPUnit passed 43 default tests
+and one additional broker integration test. Chromium, MySQL and RabbitMQ
+confirmed ordinary deletion, isolation and recovery after a broker outage.
+The disposable project, volumes, image tag and temporary export were removed.
+
+### Issues found and corrections
+
+Release remains on hold. Interrupted scheduled tasks left persistent locks.
+Other findings cover Linux permissions, list consistency, DOCX validation,
+renaming and download errors. Concurrent publishers sent copies with stable
+event IDs. No application fixes were made during this review. A separate
+uncommitted `pull_policy` edit appeared after the clean export. Compose
+rejected `never3` in the working copy. The edit was left untouched and
+excluded from the review commit.

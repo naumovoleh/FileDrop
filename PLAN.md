@@ -214,3 +214,18 @@ Record results per milestone and commit locally. Publication requires separate a
   (43 tests, 476 assertions) and RabbitMQ integration (1 test, 27 assertions).
   Mobile checks used Chromium emulation. Physical devices and screen readers
   remain untested.
+
+## Independent review and open work
+
+The [2026-12-22 review](docs/QA_REVIEW.md) verified the committed tree at
+`fc63467` in a disposable Compose project. Both suites passed again. The
+review found failure cases outside the original acceptance checks.
+
+- [ ] **Release blocker** — Bound the lifetime of abandoned scheduler locks
+  and verify automatic recovery after interrupting cleanup and publication.
+- [ ] Verify setup with a non-writable checkout for the container user on
+  Linux. Support or document the required UID and permissions.
+- [ ] Address inconsistent list snapshots, DOCX content type namespaces,
+  Unicode rename validation and download error guidance. Add regressions.
+- [ ] Decide whether to serialize direct and scheduled publishers and
+  whether repeated scalar file fields need strict rejection at ingress.

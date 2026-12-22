@@ -129,6 +129,11 @@ then publish. This skips the wait and does not verify scheduler execution.
 
 ## Local acceptance results
 
+The [independent review](docs/QA_REVIEW.md) reproduced the normal lifecycle
+and identified a release blocker. Restarting the scheduler during a task
+can leave a lock for up to 24 hours. Direct publishers can also overlap.
+See the report for recovery checks and Linux checkout permission requirements.
+
 Verified on 2026-12-22 with PHP 8.4.29, Laravel 13.48.0 and PHPUnit 12.5.50.
 
 - A clean Git export started without `.env` or `vendor/` using isolated
