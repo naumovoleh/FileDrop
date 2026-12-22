@@ -47,15 +47,19 @@ final class DocumentController extends Controller
         return response()->json(['id' => $document->id], 201);
     }
 
-    public function download(Request $request, string $id): StreamedResponse
+    public function download(Request $request, string $id): StreamedResponse|Response
     {
         $document = Document::findVisible($id, $request->session()->get('owner_id'));
         try {
             $stream = Storage::disk($document->disk)->readStream($document->path());
         } catch (FilesystemException) {
-            abort(503, 'File unavailable. Try again later.');
+            $stream = null;
         }
-        abort_unless(is_resource($stream), 503, 'File unavailable. Try again later.');
+        if (! is_resource($stream)) {
+            abort_if($request->expectsJson(), 503, 'File unavailable. Try again later.');
+
+            return response()->view('download-unavailable', [], 503);
+        }
 
         return response()->streamDownload(function () use ($stream): void {
             try {

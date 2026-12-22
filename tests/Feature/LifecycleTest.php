@@ -125,7 +125,11 @@ final class LifecycleTest extends TestCase
     public function test_removing_a_missing_file_and_repeating_delete_emits_one_event(): void
     {
         Storage::disk('local')->delete($this->document->path());
-        $this->get($this->url.'/download')->assertStatus(503);
+        $this->get($this->url.'/download')->assertStatus(503)
+            ->assertSee('Try again later')->assertSee('href="/my-files"', false)
+            ->assertHeader('Cache-Control', 'no-store, private')->assertDontSee($this->document->path());
+        $this->getJson($this->url.'/download')->assertStatus(503)
+            ->assertJsonPath('message', 'File unavailable. Try again later.');
         $this->deleteJson($this->url)->assertNoContent();
         $this->deleteJson($this->url)->assertNotFound();
         $this->assertFinalized('manual');
