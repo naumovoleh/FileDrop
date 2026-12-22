@@ -6,8 +6,8 @@ and [scope revision](AI_PROMPTS.md#003-simplify-the-filedrop-plan) define the re
 
 ## Product scope
 
-- Upload one PDF or DOCX per asynchronous request, at most **10 MiB**
-  (10,485,760 bytes). Keep original names in MySQL and bytes on a private disk.
+- Upload one PDF or DOCX per asynchronous request, at most **10 MB**
+  (10,000,000 bytes). Keep original names in MySQL and bytes on a private disk.
 - Provide Upload and My Files. No accounts or previews. Only the owning
   session may list, download, rename or delete its documents. Show total
   file count, total storage used and each document's remaining lifetime.
@@ -172,7 +172,7 @@ No additional permanent test services.
 
 | Check | Required evidence |
 | --- | --- |
-| Upload | Accept valid PDF and DOCX including exactly 10 MiB. Reject empty, oversized, mismatched, ordinary ZIP and unsafe XML samples. Failed writes and inserts leave no visible row or event. Verify compensation. |
+| Upload | Accept valid PDF and DOCX at 10,000,000 bytes. Reject both at 10,000,001 bytes. Reject empty, oversized, mismatched, ordinary ZIP and unsafe XML samples. Failed writes and inserts leave no visible row or event. Verify compensation. |
 | Ownership and CRUD | Two sessions cannot see or change each other's files or totals. Check pagination, attachment bytes and headers, immutable rename fields, expired sessions and CSRF. |
 | Time and deletion | Freeze time. Assert exactly +24 hours. Test the second before expiry, at expiry and after, without cleanup. Repeat cleanup and delete attempts. Check missing files, temporary disk failure, outbox insert rollback and retained manual reason. Assert one logical event per deletion. |
 | Publisher | Test both reasons, configured recipient, stable ID, nack, return and timeout. With real RabbitMQ, verify routing, persistence and recovery after unavailability using test-only settings. |
@@ -187,7 +187,7 @@ Record results per milestone and commit locally. Publication requires separate a
   test file. Apache and the management interface responded. PHPUnit 12.5.50
   passed the isolated MySQL baseline (1 test, 5 assertions).
 - M2 — UploadTest passed 26 tests. Full suite passed 27 tests with 153
-  assertions. Verified exact 10 MiB PDF and DOCX uploads, session scoping,
+  assertions. Verified PDF and DOCX uploads at the original size limit, session scoping,
   two-page totals, CSRF, invalid files, rollback and lost confirmation.
 - M3 — LifecycleTest passed 8 tests, including prepare and finalization
   failures, isolation, attachment bytes and exact expiry boundaries.
@@ -291,3 +291,11 @@ still apply. Publication requires approval. Production deployment is deferred.
   Restart and down/up retained settings, documents and broker data.
   Both test suites and Pint passed. Linux container checks covered help
   and dry runs. Native Linux and Windows execution remain unverified.
+
+### Decimal upload limit
+
+The PHP rule supplies the 10,000,000-byte limit to the file picker.
+In Edge, the static upload form running the application JavaScript accepted
+both extensions at the limit and rejected each one byte over. The check
+also covered byte, kB and MB labels. The updated Laravel upload tests
+and full suite still need a run with Docker API access.

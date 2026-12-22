@@ -1,7 +1,8 @@
 # FileDrop AI prompts and engineering decisions
 
 These are the ten key prompts I used to build and test FileDrop on
-22 December 2026. Expand each entry to read the original prompt.
+22 December 2026. Expand each entry to read the prompt. Entry 002 uses the corrected
+10 MB limit (10,000,000 bytes).
 I omitted routine setup messages, language preferences and submission
 discussion. The explanations summarize my decisions and the results
 recorded at each stage.
@@ -114,7 +115,7 @@ ignored all 187 local files, including the license.
 ## 002 Review and plan FileDrop
 
 <details>
-<summary>Original prompt</summary>
+<summary>Planning prompt with the corrected file size limit</summary>
 
 ```text
 We're building FileDrop, a web application for temporary
@@ -132,7 +133,7 @@ Read AGENTS.md and use the relevant installed skills.
 Users should be able to upload PDF and DOCX files
 asynchronously through a web interface.
 
-The maximum file size is 10 MiB.
+The maximum file size is 10 MB.
 
 File metadata must be stored in MySQL.
 
@@ -498,7 +499,7 @@ failure could be traced to a smaller set of changes.
 | Stage | Implementation and verification |
 | --- | --- |
 | M1 | Started Laravel and the Docker services. One-off setup solved credential bootstrapping. The first isolated MySQL test passed. |
-| M2 | Added private uploads and scoped lists. Fixed DOCX fixture compression and verified both formats at exactly 10 MiB. All 27 tests passed. |
+| M2 | Added private uploads and scoped lists. Fixed DOCX fixture compression and verified both formats at the original size limit. All 27 tests passed. |
 | M3 | Added download, rename, shared deletion and outbox writes. Corrected a query scope call. All 35 tests passed. |
 | M4 | Enabled sockets for php-amqplib. Checked negative acknowledgements, returns, timeouts and recovery with the broker stopped. Passed 39 tests plus one real broker test. |
 | M5 | Fixed Blade rendering and checked keyboard use, progress, session loss and cross-page expiry in Chromium. Passed 39 tests. |

@@ -5,7 +5,7 @@ const feedback = $('#feedback');
 function errorMessage(xhr) {
     const messages = {
         404: 'File unavailable. Refresh My Files to see what’s still accessible.',
-        413: 'Choose a smaller document. The limit is 10 MiB.',
+        413: 'Choose a smaller document. The limit is 10 MB.',
         419: 'Your session ended. Reload the page to start a new one.',
         429: 'Too many requests. Wait a minute and try again.',
         503: 'Storage is unavailable. Check My Files before trying again.',
@@ -15,6 +15,7 @@ function errorMessage(xhr) {
 
 function uploadForm(form) {
     const picker = $('#file');
+    const maxBytes = Number(picker[0].dataset.maxBytes);
     const drop = $('#drop');
     const progress = $('progress');
     const submit = $(form).find('button');
@@ -27,7 +28,7 @@ function uploadForm(form) {
         if (files.length > 1) error = 'Upload one document at a time.';
         else if (!/\.(pdf|docx)$/i.test(candidate.name)) error = 'Choose a PDF or DOCX file.';
         else if (!candidate.size) error = 'This file is empty. Choose another document.';
-        else if (candidate.size > 10485760) error = 'This file is too large. Choose a document up to 10 MiB.';
+        else if (candidate.size > maxBytes) error = 'This file is too large. Choose a document up to 10 MB.';
 
         if (error) picker.val('');
         else picker[0].files = files;
@@ -44,8 +45,8 @@ function uploadForm(form) {
     }
 
     function fileSize(bytes) {
-        if (bytes >= 1048576) return Math.round(bytes / 1048576 * 100) / 100 + ' MiB';
-        if (bytes >= 1024) return Math.round(bytes / 1024 * 10) / 10 + ' KiB';
+        if (bytes >= 1_000_000) return Math.round(bytes / 10_000) / 100 + ' MB';
+        if (bytes >= 1_000) return Math.round(bytes / 100) / 10 + ' kB';
         return bytes + ' bytes';
     }
 

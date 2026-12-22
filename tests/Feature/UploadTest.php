@@ -35,26 +35,28 @@ final class UploadTest extends TestCase
     {
         $this->travelTo(now()->startOfSecond());
         foreach (['PDF', 'DOCX'] as $extension) {
-            $bytes = $extension === 'PDF' ? Documents::pdf(10485760) : Documents::docx(size: 10485760);
+            $bytes = $extension === 'PDF' ? Documents::pdf(10_000_000) : Documents::docx(size: 10_000_000);
             $file = UploadedFile::fake()->createWithContent("Plan.$extension", $bytes)->mimeType('text/plain');
             $result = $this->postJson('/documents', ['file' => $file, 'owner_id' => 'fake'])->assertCreated();
             $document = Document::findOrFail($result->json('id'));
             $result->assertExactJson(['id' => $document->id]);
             $this->assertTrue(Str::isUuid($document->id));
             $this->assertSame("Plan.$extension", $document->original_name);
-            $this->assertSame(10485760, $document->size_bytes);
+            $this->assertSame(10_000_000, $document->size_bytes);
             $this->assertSame($this->owner, $document->owner_id);
             $this->assertTrue($document->uploaded_at->equalTo(now()));
             $this->assertTrue($document->expires_at->equalTo(now()->addHours(24)));
             $this->assertSame($bytes, Storage::disk('local')->get("documents/{$document->id}.".strtolower($extension)));
         }
+        $this->get('/my-files')->assertOk()->assertSee('10 MB')->assertSee('20 MB');
         $this->assertDatabaseCount('notification_outbox', 0);
     }
 
     public static function invalidFiles(): iterable
     {
         yield 'empty' => ['a.pdf', ''];
-        yield 'oversized' => ['a.pdf', fn () => Documents::pdf(10485761)];
+        yield 'oversized PDF' => ['a.pdf', fn () => Documents::pdf(10_000_001)];
+        yield 'oversized DOCX' => ['a.docx', fn () => Documents::docx(size: 10_000_001)];
         yield 'wrong suffix' => ['a.docx', Documents::pdf()];
         yield 'wrong signature' => ['a.pdf', 'text'];
         yield 'path' => ['../a.pdf', Documents::pdf()];
@@ -110,7 +112,8 @@ final class UploadTest extends TestCase
         $this->postJson('/documents', ['file' => $file, 'more' => $file])->assertUnprocessable();
         $this->flushSession();
         $this->postJson('/documents', ['file' => $file])->assertStatus(419);
-        $this->get('/')->assertSessionHas('owner_id')->assertDontSee($this->owner);
+        $this->get('/')->assertSessionHas('owner_id')->assertDontSee($this->owner)
+            ->assertSee('data-max-bytes="10000000"', false)->assertSee('up to 10 MB');
         $this->assertDatabaseCount('documents', 0);
     }
 

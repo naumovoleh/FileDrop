@@ -1,6 +1,6 @@
 # FileDrop
 
-FileDrop lets you upload one PDF or DOCX at a time, up to **10 MiB**.
+FileDrop lets you upload one PDF or DOCX at a time, up to **10 MB** (10,000,000 bytes).
 Drag a file onto Upload or choose it from disk. My Files shows the total
 count, storage used and time left. Download, rename or delete files there.
 
@@ -14,7 +14,7 @@ for the findings and fixes.
 
 ## Screenshots
 
-Upload and My Files in Chromium at desktop and mobile widths.
+Desktop and mobile previews rendered in Edge from static templates with sample data.
 
 <p>
   <a href="docs/screenshots/upload-desktop.png"><img src="docs/screenshots/upload-desktop.png" width="76%" alt="Upload on desktop with the drop zone, file size limit and 24-hour policy"></a>

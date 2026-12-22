@@ -13,7 +13,7 @@ use Illuminate\Http\UploadedFile;
 
 final class DocumentFile implements ValidationRule
 {
-    public const int MAX_BYTES = 10 * 1024 * 1024;
+    public const int MAX_BYTES = 10_000_000;
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
@@ -26,7 +26,7 @@ final class DocumentFile implements ValidationRule
         $path = $value->getPathname();
         $size = filesize($path);
         if (! $size || $size > self::MAX_BYTES) {
-            $fail('Choose a non-empty document up to 10 MiB.');
+            $fail('Choose a non-empty document up to 10 MB.');
 
             return;
         }

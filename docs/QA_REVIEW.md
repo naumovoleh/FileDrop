@@ -62,6 +62,12 @@ the same event ID. Consumer deduplication remains necessary. The Linux
 filesystem test ran inside Docker Desktop on macOS. A separate native
 Linux host and production load were outside this verification.
 
+## Upload limit revision
+
+The current limit is **10 MB (10,000,000 bytes)**. The earlier review
+used a binary size limit. Its HTTP observations below predate this change.
+The revised tests cover both formats at the limit and one byte over.
+
 ## Original review
 
 Reviewed `main` at `94f02b0` against [PLAN.md](../PLAN.md). No React/Inertia.js
@@ -132,8 +138,7 @@ Linux checkout without globally relaxing permissions or running Apache as root.
 [`DocumentController.php:25–32`](../app/Http/Controllers/DocumentController.php#L25)
 uses one cutoff but two autocommit queries. In a controller probe, a query
 listener triggered a committed manual deletion on a second MySQL connection
-after the aggregate. The returned view had **1 file, 10,485,760 bytes and
-zero rows**. This was a controlled interleaving. Refresh fixes the display.
+after the aggregate. The returned view had **one file counted but zero rows displayed**. This was a controlled interleaving. Refresh fixes the display.
 
 Read both queries inside one short repeatable-read transaction on this
 MySQL setup. Keep the shared timestamp and render outside the transaction.
@@ -187,9 +192,8 @@ link to My Files, preserving HTTP 503 and private cache headers.
 - **Code quality.** The visibility scope, Form Requests, locked rechecks,
   shared deletion service and outbox have distinct purposes. Keep the rename
   authorization lookup for uniform 404s and the second check after waiting
-  for the lock. The 10 MiB constant and display-size formatting are repeated
-  in JS and PHP. Expose the limit from the server and test formatting at
-  unit boundaries if these rules evolve. No new service layer is needed.
+  for the lock. The original implementation repeated the size limit in JS
+  and PHP. The upload form now receives the byte limit from the server.
 
 ## Requirements checklist
 
@@ -197,10 +201,10 @@ link to My Files, preserving HTTP 503 and private cache headers.
 | --- | --- |
 | Docker Compose, locked assets, persistent data | Passed on Docker Desktop with separate image, project name, ports and volumes. Both one-off services exited 0. Repeat build preserved the entire settings file, session, both database rows and file hashes. Web and scheduler also started with the broker stopped. See R1 and R2. |
 | MySQL schema and UTC | Verified InnoDB, UUID columns, indexes including unique outbox document ID, UTC settings and an 86,400-second lifetime on both formats. |
-| One private PDF or DOCX up to 10 MiB | Both formats accepted at 10,485,760 bytes over HTTP. One byte over returned 422. Over the server limit returned 413. Checked private UUID paths, mode 0600, matching hashes and a 404 for a public storage URL. See R4 and the multipart edge case. |
+| One private PDF or DOCX per upload | Both formats passed at the original HTTP upload limit. One byte over returned 422. Over the server limit returned 413. Checked private UUID paths, mode 0600, matching hashes and a 404 for a public storage URL. See R4 and the multipart edge case. |
 | Upload failures and compensation | PHPUnit covered bad signatures, mismatches, empty files, ZIP and XML limits, DTD, encryption, unsafe paths, partial writes and insert failure. The lost-response test throws from a transaction event inside a test transaction. Actual connection loss during COMMIT remains unverified. |
 | Session ownership and CSRF | Second Chromium context had zero totals and 404 for download, rename and delete. Aging database sessions removed access. Clearing cookies during upload gave a session error. Missing CSRF token without a same-origin header gave 419. Checked HttpOnly, SameSite and session cookie lifetime. HTTPS cookie and throttling were framework tests. |
-| Upload and My Files | Chromium 159 at 1360 × 820 and 390 × 844. Picker and synthetic drop worked. A real 10 MiB transfer reported 13%, 47%, 100%, then validation. Verified 20 + 1 pagination, identical all-page byte totals and automatic refresh when a document on page two expired. See R3. |
+| Upload and My Files | Chromium 159 at 1360 × 820 and 390 × 844. Picker and synthetic drop worked. A real upload reported 13%, 47%, 100%, then validation. Verified 20 + 1 pagination, identical all-page byte totals and automatic refresh when a document on page two expired. See R3. |
 | Rename and download | Verified both formats byte for byte, canonical MIME, attachment, no-store and nosniff. PHPUnit checked immutable metadata and escaped names. See R5 and R6. |
 | Manual deletion and retries | Cancel kept the row. Confirmation returned 204. Denying directory writes produced 202, hid the document and retained its bytes without an outbox event. Restoring access and running two cleanups produced one manual event. Two concurrent deletes and a rename returned 204, 404, 404 with one event. Outbox rollback and missing objects were also covered by PHPUnit. |
 | Expiry and physical cleanup | PHPUnit exercised the second before, at and after the deadline. After shortening a real deadline, the countdown refreshed and all three operations returned 404 while bytes and metadata still existed. The next scheduled cleanup removed both. A separate six-second lock wait spanning expiry denied rename and delete. See R1. |

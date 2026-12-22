@@ -13,7 +13,7 @@
                     <h2 class="d-sm-none">PDF or DOCX</h2>
                     <p id="limits">
                         <span class="d-none d-sm-inline">PDF or DOCX <span aria-hidden="true">·</span></span>
-                        <span class="d-sm-none">One <span class="visually-hidden">PDF or DOCX</span> file</span> up to 10 MiB
+                        <span class="d-sm-none">One <span class="visually-hidden">PDF or DOCX</span> file</span> up to 10 MB
                     </p>
                 </div>
                 <div role="status">
@@ -21,7 +21,7 @@
                     <p id="selected-size"></p>
                 </div>
                 <div class="d-flex justify-content-center flex-wrap gap-2">
-                    <input class="visually-hidden" type="file" id="file" name="file" accept=".pdf,.docx"
+                    <input class="visually-hidden" type="file" id="file" name="file" data-max-bytes="{{ \App\Rules\DocumentFile::MAX_BYTES }}" accept=".pdf,.docx"
                            aria-describedby="limits retention feedback">
                     <label class="btn btn-primary" for="file"><x-icon name="browse"/> <span>Choose file</span></label>
                     <button class="btn btn-primary" type="submit" hidden><x-icon name="upload"/> Upload file</button>
