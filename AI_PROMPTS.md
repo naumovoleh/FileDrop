@@ -115,3 +115,42 @@ blocked. No Laravel application was created and no changes were pushed.
   The build succeeded with a temporary `BUILDX_CONFIG` directory.
 - The session denied creation of `.agents/` in this checkout. The installer
   is ready for a terminal with write access. See the [installation instructions](AGENTS.md#install-on-each-checkout).
+
+## 002 · 2026-12-22 · Complete the local skill installation
+
+### Original prompt
+
+```text
+я выдал доступ
+```
+
+### Purpose
+
+Finish installing the five reviewed skills in the FileDrop checkout.
+
+### Why I structured the prompt this way
+
+Inferred from the request. The short update addressed the access restriction
+reported in entry 001. The original scope and publication rules still applied.
+
+### Expected result
+
+The five requested skills match the pinned source and stay outside Git.
+
+### Actual result
+
+Docker installed all five skills and the upstream license in `.agents/skills/`.
+The installer verified each directory against the pinned revision.
+
+### How I verified the implementation
+
+`docker compose config --quiet` passed. Running
+`docker compose run --rm php sh scripts/install-skills.sh` produced five
+`Verified` lines. I checked the directory count and each manifest name.
+`git check-ignore --stdin` matched all 187 files, including the license.
+`git ls-files -- .agents/skills` returned no tracked files.
+
+### Issues found and corrections
+
+The new access resolved the write restriction from entry 001. The existing
+installer completed without changes.

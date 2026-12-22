@@ -8,9 +8,9 @@
 - [x] Review the five requested skills, pin their source and test installation
   and Git exclusions in a disposable checkout.
 - [x] Document the workflow and record the original setup prompt.
-- [ ] Install the skills in this checkout using [the project instructions](AGENTS.md#install-on-each-checkout).
-  Codex could not create `.agents/` here. Confirm five verified directories
-  and no tracked files under `.agents/skills/`.
+- [x] Install the five skills in this checkout using [the project instructions](AGENTS.md#install-on-each-checkout).
+  All five directories matched the pinned revision. Git ignored every file
+  under `.agents/skills/`.
 
 ## After the user requests application development
 
