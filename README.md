@@ -44,10 +44,15 @@ PHPUnit uses the isolated MySQL database `filedrop_test`. Tests can reset
 that schema. Keep application data in `filedrop`. The PHP service runs as
 `www-data` and mounts this checkout at `/workspace`.
 
-## Planned lifecycle check
+With RabbitMQ running, run `docker compose run --rm php php artisan test tests/Integration`
+to exercise both deletion paths against a temporary vhost. The test simulates
+an unavailable port, restores the AMQP endpoint, checks message persistence
+settings and reads back both requests. It deletes its own vhost on exit.
 
-**For use after M4.** These steps describe the proposed local stack. The
-full walkthrough requires lifecycle support. Use disposable local data only.
+## Local lifecycle check
+
+Use disposable local data only. Change `DELETION_NOTIFICATION_EMAIL` in
+`.env` to configure the recipient. This project publishes requests only.
 
 1. Run `docker compose up -d --build`. Open [Upload](http://127.0.0.1:8080),
    upload two test files and open My Files. Save both UUIDs from the

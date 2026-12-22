@@ -12,6 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends git unzip libzi
     && echo 'Listen 8080' > /etc/apache2/ports.conf \
     && mkdir -p /workspace/storage/app/private /run/filedrop /run/broker \
     && chown -R www-data:www-data /workspace /run/filedrop /run/broker /var/run/apache2 /var/lock/apache2
+RUN docker-php-ext-install sockets
 COPY --from=composer/composer:2-bin /composer /usr/local/bin/composer
 COPY --from=assets /assets /opt/assets
 COPY docker/php/apache.conf /etc/apache2/sites-available/000-default.conf

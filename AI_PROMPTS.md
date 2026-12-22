@@ -719,3 +719,19 @@ the minute schedule, Pint, LifecycleTest and the full Docker suite
 to a protected Eloquent scope. Calling it on the query builder fixed the
 shared lookup. Corrected test expectations for associative key order and
 a second visible file with the same name.
+
+### M4 result, verification and corrections
+
+Installed php-amqplib 3.8.0, scheduled an independent publisher and
+tested nack, mandatory return followed by ack, timeout and missing ack.
+Composer initially rejected the image without sockets. Rebuilt with the
+extension and verified it. The full suite passed (39 tests, 328 assertions).
+The separate RabbitMQ test passed (1 test, 27 assertions) and removed its
+temporary vhost. In Chromium, the first test driver tried to read an upload
+body after navigation. Verified status before navigation instead and used
+that disposable upload for the expiry check. With the broker stopped, a
+second upload, rename, byte-for-byte download and manual deletion succeeded.
+Publication failed and retained both rows. After restart the publisher sent
+both, emptied the outbox and preserved the original IDs, recipient and
+delivery mode 2. Management API inspection with requeue verified both again
+after another restart.

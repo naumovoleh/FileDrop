@@ -140,7 +140,7 @@ frontend assets. No host runtimes or cron. Keep local secrets out of Git.
 | Service | Responsibility |
 | --- | --- |
 | `settings` | Prepare local credentials and locked dependencies before the database and broker start. |
-| `php` | PHP 8.4, Apache serving only `public/` on localhost:8080, Composer, pdo_mysql, zip, fileinfo and XML. |
+| `php` | PHP 8.4, Apache serving only `public/` on localhost:8080, Composer, pdo_mysql, zip, fileinfo, sockets and XML. |
 | `init` | Wait for healthy MySQL, create a missing app key, check permissions, copy assets and migrate. Preserve existing settings. |
 | `scheduler` | Same app image, dependencies, configuration and private volume as web. Run `php artisan schedule:work` with separate overlap protection for each command. |
 | `mysql` | MySQL 8.4, persistent data, app user and database both named `filedrop` locally. |
@@ -156,9 +156,9 @@ mounts preserve built assets. Verify startup twice without data loss.
 - [x] **M1** — Scaffold Laravel after approval. Verify clean Compose startup and baseline tests.
 - [x] **M2** — Add migrations, session ownership, validation, private upload and a working list.
 - [x] **M3** — Complete downloads, rename, manual deletion, expiry and transactional outbox.
-- [ ] **M4** — Publish to RabbitMQ and prove retry after outage. Verify the full lifecycle before polish.
+- [x] **M4** — Publish to RabbitMQ and prove retry after outage. Verify the full lifecycle before polish.
 - [ ] **M5** — Refine frontend and UX. Verify drag and drop, keyboard controls, responsive layouts, progress, totals, countdowns, empty states and errors.
-- [ ] **M6** — Run final acceptance, verify the [local walkthrough](README.md#planned-lifecycle-check) and update documentation with observed results.
+- [ ] **M6** — Run final acceptance, verify the [local walkthrough](README.md#local-lifecycle-check) and update documentation with observed results.
 
 Use the scaffold's test framework, an isolated MySQL test database, storage
 fakes and representative real fixtures. Run focused tests, then
@@ -188,3 +188,7 @@ Record results per milestone and commit locally. Publication requires separate a
 - M3 — LifecycleTest passed 8 tests, including prepare and finalization
   failures, isolation, attachment bytes and exact expiry boundaries.
   Full suite passed 35 tests with 268 assertions.
+- M4 — Four publisher failure cases passed. Full suite passed 39 tests
+  with 328 assertions. The isolated RabbitMQ integration test passed 27
+  assertions. With the local broker stopped, two real deletion events stayed
+  pending. Both IDs survived publication, requeue inspection and restart.
