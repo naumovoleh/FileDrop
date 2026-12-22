@@ -23,13 +23,18 @@ final class DocumentController extends Controller
     public function index(Request $request): View
     {
         $now = now()->startOfSecond();
-        $visible = Document::visibleTo($request->session()->get('owner_id'), $now);
-        $totals = (clone $visible)
-            ->selectRaw('COUNT(*) AS files, COALESCE(SUM(size_bytes), 0) AS bytes, MIN(expires_at) AS next_expiry')
-            ->first();
-        $page = min(max(1, $request->integer('page')), max(1, (int) ceil($totals->files / 20)));
-        $documents = $visible->latest('uploaded_at')->orderByDesc('id')
-            ->paginate(20, ['id', 'display_name', 'extension', 'size_bytes', 'expires_at'], page: $page, total: (int) $totals->files);
+        // Both reads use the same InnoDB repeatable-read snapshot.
+        [$totals, $documents] = DB::transaction(function () use ($request, $now): array {
+            $visible = Document::visibleTo($request->session()->get('owner_id'), $now);
+            $totals = (clone $visible)
+                ->selectRaw('COUNT(*) AS files, COALESCE(SUM(size_bytes), 0) AS bytes, MIN(expires_at) AS next_expiry')
+                ->first();
+            $page = min(max(1, $request->integer('page')), max(1, (int) ceil($totals->files / 20)));
+            $documents = $visible->latest('uploaded_at')->orderByDesc('id')
+                ->paginate(20, ['id', 'display_name', 'extension', 'size_bytes', 'expires_at'], page: $page, total: (int) $totals->files);
+
+            return [$totals, $documents];
+        });
 
         return view('documents', compact('documents', 'totals', 'now'));
     }
