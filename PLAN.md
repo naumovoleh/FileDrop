@@ -221,7 +221,7 @@ Record results per milestone and commit locally. Publication requires separate a
 ## Independent review and open work
 
 The [2026-12-22 review](docs/QA_REVIEW.md) verified the committed tree at
-`fc63467` in a disposable Compose project. Both suites passed again. The
+`94f02b0` in a disposable Compose project. Both suites passed again. The
 review found failure cases outside the original acceptance checks.
 
 - [x] **R1** — Both interrupted jobs recovered on the first eligible tick
@@ -242,7 +242,7 @@ change. Publication and production deployment are deferred.
 
 ### Independent release verification · 2026-12-22
 
-No remaining blocker found for the local Compose release at `5c4ded9`.
+No remaining blocker found for the local Compose release at `1e79631`.
 [Verification details](AI_PROMPTS.md#011-independently-verify-release-readiness)
 cover both clean stacks, the interrupted scheduler, competing publishers,
 broker recovery and the browser lifecycle. Seven regression cases failed
@@ -261,9 +261,9 @@ Linux host and production verification remain outside this run.
   and prior recovery evidence. The scheduler, permissions and publishing
   code are unchanged since the independent verification.
 - [x] Fixed two additional cases. Upload stems containing only dots and
-  Unicode separators now return 422 (`844d6b8`). An unavailable disk
+  Unicode separators now return 422 (`8092efd`). An unavailable disk
   configuration now gives the same private 503 guidance as a missing
-  file (`badce0a`). Both regressions failed before the fixes and passed
+  file (`1d5d05a`). Both regressions failed before the fixes and passed
   afterwards. Chromium confirmed both responses.
 - [x] Verified the [README](README.md) commands in a fresh export without
   local settings, assets or dependencies. Separate Docker names and ports

@@ -5,18 +5,18 @@
 **2026-12-22 · The release blocker identified in the original review is
 resolved for the local Compose stack.** R1–R6 and publisher contention
 were retested. The original decision and observations below describe
-`fc63467`. They are retained as development history.
+`94f02b0`. They are retained as development history.
 
 | Finding | Resolution | Verification |
 | --- | --- | --- |
 | Working copy | Restored `never` in `compose.yaml`. This matches Git HEAD. | `docker compose config --quiet` passed. |
-| R1 · Resolved · `a7548b1` | Each scheduled command uses GNU timeout with a 45-second limit, five-second kill grace and its own one-minute overlap lock. | Restarted the real scheduler with both queries blocked. Both jobs recovered automatically. Also held cleanup past its deadline. See below. |
-| R2 · Resolved · `1115523` | The image entrypoint matches the checkout UID on Linux, prepares mounted volumes and Apache log pipes, then drops to `www-data`. | UID 1000, mode 0755 checkout on a Linux Docker volume. Both Apache and scheduler ran as UID 1000, `.env` was 0600, and HTTP returned 200. Docker Desktop bind mount also returned 200 as UID 33. See `tests/Docker/permissions.sh`. |
-| R3 · Resolved · `3e46f87` | Both reads now run inside a short transaction with the same cutoff. Rendering occurs afterwards. | `DocumentListTest` committed a deletion on another MySQL connection between reads. The first page kept the row and its total. The next request showed zero. Requires the stack's repeatable-read isolation. |
-| R4 · Resolved · `50542b7` | Match the main Override namespace with the content-types namespace. | The malformed fixture returned 422 in PHPUnit and Chromium. A valid DOCX uploaded and downloaded byte for byte. |
-| R5 · Resolved · `c92c531` | Strip Unicode separators at both edges before checking the stem and suffix. | Chromium returned 422 for a blank stem and a suffix followed by a nonbreaking space. A valid padded name downloaded as `Trimmed.pdf`. Control-character rejection remained covered. |
-| R6 · Resolved · `e91e827` | HTML download failures now show retry guidance and a link back to My Files. JSON clients retain the 503 message. | Made an owned PDF unreadable. Chromium returned 503 with private no-store headers and a working return link. PHPUnit checked the missing object and JSON responses. |
-| Publisher contention · Resolved · `d2fff1d` | A shared 60-second cache lock covers the full publication pass. A monotonic 35-second cutoff leaves time for the last confirm. | Both manual versus scheduled and manual versus manual scenarios produced one copy per event in the observed runs. |
+| R1 · Resolved · `ef622e2` | Each scheduled command uses GNU timeout with a 45-second limit, five-second kill grace and its own one-minute overlap lock. | Restarted the real scheduler with both queries blocked. Both jobs recovered automatically. Also held cleanup past its deadline. See below. |
+| R2 · Resolved · `431fc4f` | The image entrypoint matches the checkout UID on Linux, prepares mounted volumes and Apache log pipes, then drops to `www-data`. | UID 1000, mode 0755 checkout on a Linux Docker volume. Both Apache and scheduler ran as UID 1000, `.env` was 0600, and HTTP returned 200. Docker Desktop bind mount also returned 200 as UID 33. See `tests/Docker/permissions.sh`. |
+| R3 · Resolved · `b3f5506` | Both reads now run inside a short transaction with the same cutoff. Rendering occurs afterwards. | `DocumentListTest` committed a deletion on another MySQL connection between reads. The first page kept the row and its total. The next request showed zero. Requires the stack's repeatable-read isolation. |
+| R4 · Resolved · `6f3f46a` | Match the main Override namespace with the content-types namespace. | The malformed fixture returned 422 in PHPUnit and Chromium. A valid DOCX uploaded and downloaded byte for byte. |
+| R5 · Resolved · `2577044` | Strip Unicode separators at both edges before checking the stem and suffix. | Chromium returned 422 for a blank stem and a suffix followed by a nonbreaking space. A valid padded name downloaded as `Trimmed.pdf`. Control-character rejection remained covered. |
+| R6 · Resolved · `9a4ac19` | HTML download failures now show retry guidance and a link back to My Files. JSON clients retain the 503 message. | Made an owned PDF unreadable. Chromium returned 503 with private no-store headers and a working return link. PHPUnit checked the missing object and JSON responses. |
+| Publisher contention · Resolved · `278f6eb` | A shared 60-second cache lock covers the full publication pass. A monotonic 35-second cutoff leaves time for the last confirm. | Both manual versus scheduled and manual versus manual scenarios produced one copy per event in the observed runs. |
 
 ### Recovery evidence
 
@@ -52,7 +52,7 @@ The full `docker compose run --rm php php artisan test` run passed 47 tests
 (514 assertions). Adding `tests/Integration` as the test path passed the
 separate RabbitMQ test (27 assertions). Pint passed 43 files. Composer
 validation and platform requirements passed. Both suites passed again on
-a fresh export of `a7548b1`. Repeating `docker compose up -d --build` kept
+a fresh export of `ef622e2`. Repeating `docker compose up -d --build` kept
 the same settings checksum and private test file visible to the scheduler.
 
 The hard wall-clock limit applies to scheduled jobs. A manual publisher
@@ -64,7 +64,7 @@ Linux host and production load were outside this verification.
 
 ## Original review
 
-Reviewed `main` at `fc63467` against [PLAN.md](../PLAN.md). No React/Inertia.js
+Reviewed `main` at `94f02b0` against [PLAN.md](../PLAN.md). No React/Inertia.js
 detected — applying Laravel OWASP checklist only. The UI uses Blade and jQuery.
 
 **Release decision — hold.** The local demo works. Restarting the scheduler

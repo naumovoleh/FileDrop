@@ -1,18 +1,22 @@
 # FileDrop development history
 
 All entries are from 22 December 2026. Expand a prompt to read the original
-English text. Entries 002, 004 and 005 retain the English translations of
+English text. Entries 002, 004, 005 and 014 retain the English translations of
 Russian messages under the [project language rules](AGENTS.md#language).
 Each result describes what was known at that stage.
 
 ## How the work was organized
 
-**Planning first.** The owner set up a reproducible workspace, proposed
-the storage and deletion design, then asked for a critical review. Two
-planning rounds preceded approval in [007](#007-implement-the-approved-filedrop-plan).
-The revised [plan](PLAN.md) kept the transactional outbox to survive broker
-outages and used one deletion marker for retries. It deferred deeper format
-analysis, filesystem scans and production monitoring.
+I split the work into planning, implementation and review. The table
+summarizes the prompts and results. Where a prompt left the reasoning
+implicit, the explanation is inferred from the recorded decisions.
+
+| Prompt | Why I structured it this way | What changed |
+| --- | --- | --- |
+| [003](#003-review-and-plan-filedrop) | I separated the requirements from my design proposals and asked for a critique before coding. That gave me a chance to challenge the scope while changes were still cheap. | The plan defined what happens when a document expires before cleanup or RabbitMQ is offline during deletion. |
+| [006](#006-simplify-the-filedrop-plan) | I listed what to keep and what to cut for each subsystem. Losing a notification during an outage mattered more for this assignment than exhaustive PDF parsing. | I kept the transactional outbox and dropped qpdf and scheduled filesystem scans. |
+| [007](#007-implement-the-approved-filedrop-plan) and [008](#008-refine-the-filedrop-frontend) | I asked for tests after each milestone and a separate browser pass because backend tests cannot show whether the upload flow works on a phone. | The browser review caught contrast and heading issues and checked both workflows at 390 px. |
+| [009](#009-independent-filedrop-review) to [011](#011-independently-verify-release-readiness) | I asked for a read-only review first, then fixes and a separate verification pass. I wanted reproducible failures before changing working code. | The review found that an interrupted scheduler could block cleanup for almost a day. Bounded locks and execution timeouts let the next eligible run recover. |
 
 **Tools and model selection.** The project used Codex with five
 [project-local skills](AGENTS.md#project-skills). Laravel and PHP guidance
@@ -114,7 +118,7 @@ existed yet.
 
 **Prompt translated from Russian**
 
-The original wording is preserved in `dc64dda:AI_PROMPTS.md`, line 124.
+The original wording is preserved in `f8771e0:AI_PROMPTS.md`, line 124.
 
 ```text
 I've granted access.
@@ -685,7 +689,7 @@ The first review called for a release decision without application edits.
 **Inferred rationale** — independent reproduction would test assumptions
 behind the earlier acceptance results.
 
-A clean export of `fc63467` passed 43 tests and one integration test. The
+A clean export of `94f02b0` passed 43 tests and one integration test. The
 review still put release on hold. Interrupted jobs retained locks for
 almost a day. It also found Linux permission errors, inconsistent totals,
 DOCX and rename validation gaps, lost download guidance and duplicate
@@ -818,7 +822,7 @@ The goal was a second release decision against the original scope.
 **Inferred rationale** — comparing revisions helps distinguish a meaningful
 regression test from one that always passes.
 
-Seven cases failed with the original code and passed on `5c4ded9`. The
+Seven cases failed with the original code and passed on `1e79631`. The
 Docker permissions check passed separately. Restarting the blocked scheduler
 left both jobs able to resume without clearing locks. Across two clean stacks,
 11 deletions produced 11 distinct messages and both outboxes drained.
@@ -909,7 +913,7 @@ whether someone can reproduce the result using only the tracked files.
 The earlier R1–R6 and publisher fixes were still present. Two related tests
 failed before correction. An upload with only dots and Unicode separators
 in its stem returned 201. A download from an unconfigured disk returned 500.
-Commits `844d6b8` and `badce0a` corrected those responses to 422 and 503.
+Commits `8092efd` and `1d5d05a` corrected those responses to 422 and 503.
 The two tests passed with 13 assertions. Chromium confirmed both outcomes.
 
 The [README](README.md) now covers the architecture, startup, configuration,
@@ -1022,3 +1026,32 @@ RabbitMQ test passed 27 assertions.
 In a Linux container, GNU Make 4.4.1 ran help and expanded the recipes
 with same-named files present. Native Linux and Windows PowerShell were
 reviewed only.
+
+## 014 Review the submission and explain scope decisions
+
+**Prompt translated from Russian**
+
+> The project is ready and in the repository. Give it a final review and
+> tell me what you think. Is AI_PROMPTS.md detailed enough for this requirement?
+>
+> You will also need to provide the AI prompts used and explain the reasoning
+> behind them, including how the prompts were structured, why specific
+> instructions were chosen, and how they contributed to the final result.
+>
+> We should also explain that I left out account authentication because
+> the assignment did not require it. I tied uploads to browser sessions
+> so users would not see each other's files. This is intentional.
+> I used local storage because S3 would be excessive for this assignment.
+> Remind me what we decided to leave unchanged after testing.
+
+The goal was to make the design choices and testing trade-offs clear to
+a reviewer. **Inferred rationale** - a short summary lets the reviewer
+trace key decisions to the original prompts and QA evidence.
+
+Checked session ownership, storage, deletion and publishing against the
+plan and QA report. Added the [scope decisions](README.md#architecture)
+and the prompt summary above. Updated commit references by matching Git
+trees across both local histories. Repeated scalar file fields and shared
+size formatting remain deferred. Compose configuration validation passed.
+Docker API access was denied, so the test results above are from earlier
+runs. The remote branch could not be verified.

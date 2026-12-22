@@ -8,6 +8,10 @@ Only the browser session that uploaded a file can access it. Losing the
 session ends access. Each document expires **24 hours after upload**, even
 if the session is still active.
 
+See [AI prompts and design decisions](AI_PROMPTS.md#how-the-work-was-organized)
+for the development process and [QA review](docs/QA_REVIEW.md#resolution-status)
+for the findings and fixes.
+
 ## Screenshots
 
 Upload and My Files in Chromium at desktop and mobile widths.
@@ -117,11 +121,21 @@ password in this file does not rotate credentials in an existing volume.
 - **Laravel 13, PHP 8.4 and Apache** serve Blade pages. Bootstrap 5 and
   jQuery handle the interface and asynchronous upload progress. A Node 22
   build stage bundles local assets.
-- **MySQL 8.4** stores metadata and sessions. Each request checks a
-  session-specific owner ID and the UTC expiry. The server validates file
-  size, extension, MIME, signature and basic DOCX structure. The web and
-  scheduler containers share a private volume. UUID filenames let users
-  rename files without moving their contents.
+- **Access control.** The assignment did not require user accounts. To
+  keep uploads private without a sign-in step, Laravel assigns a random
+  owner ID to each browser session. MySQL stores sessions and document
+  metadata. The server checks ownership and expiry when listing,
+  downloading, renaming or deleting documents. Another session gets a
+  404 even with the exact download URL. Clearing cookies ends access
+  without changing the original deletion deadline.
+- **Storage.** Laravel writes files under UUID names to a private Docker
+  volume shared by the web app and scheduler. This keeps setup local
+  and requires no cloud credentials. For a deployment across multiple
+  hosts, I would use a private S3 bucket with the Laravel S3 adapter.
+  Each document records its disk, so existing files can expire on the
+  original disk while new uploads use the new one.
+- **Validation.** The server checks file size, extension, MIME type,
+  signature and basic DOCX structure.
 - **Deletion** uses the same service for both paths. It records the reason,
   hides the file and removes its bytes. One transaction then removes the
   metadata and saves a notification in the MySQL outbox. The scheduler
