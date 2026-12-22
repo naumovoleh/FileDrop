@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Mockery;
@@ -18,6 +19,26 @@ use Tests\TestCase;
 final class PublisherTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_competing_publisher_skips_the_outbox_until_the_lock_expires(): void
+    {
+        $this->freezeTime();
+        DB::table('notification_outbox')->insert([
+            'event_id' => Str::uuid(), 'document_id' => Str::uuid(), 'reason' => 'manual',
+            'recipient' => 'saved@example.test', 'deleted_at' => now(),
+        ]);
+        $connection = $this->mock(AbstractConnection::class);
+        $connection->shouldReceive('channel')->once()->andThrow(new AMQPTimeoutException);
+        $connection->shouldReceive('isConnected')->andReturn(false);
+
+        $this->assertTrue(Cache::lock('notifications:publish', 60)->get());
+        $this->artisan('notifications:publish')->expectsOutput('Another publisher is running.')->assertSuccessful();
+        $this->assertDatabaseCount('notification_outbox', 1);
+
+        $this->travel(61)->seconds();
+        $this->artisan('notifications:publish')->assertFailed();
+        $this->assertTrue(Cache::lock('notifications:publish', 60)->get());
+    }
 
     public static function failures(): iterable
     {
