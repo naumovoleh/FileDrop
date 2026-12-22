@@ -1104,3 +1104,97 @@ bind mount. Recreated only the disposable database and repeated startup
 from a clean export with stable mounts. Corrected the fixture formatting
 flagged by Pint. The review retains the remaining testing limits, including
 native Linux host coverage and uncertain broker acknowledgements.
+
+## 011 Independently verify release readiness
+
+2026-12-22
+
+### Original prompt
+
+```text
+Review QA_REVIEW.md and the recent Git commits
+addressing the reported issues.
+
+Independently verify that all confirmed findings
+R1–R6 and the concurrent RabbitMQ publishing issue
+have been resolved correctly.
+
+Pay particular attention to scheduler restart recovery,
+Docker permissions and notification delivery.
+
+Run the complete automated test suite and integration
+tests. Verify that the corrections have not introduced
+regressions.
+
+Check the application against the original functional
+requirements in PLAN.md.
+
+Focus on release readiness. Avoid introducing new
+features, architectural changes or optional improvements.
+
+Report any remaining release blockers and provide
+a final verification summary.
+
+Do not modify application code or push to GitHub.
+```
+
+### Purpose and rationale
+
+Check the fixes in the committed release candidate against the original
+scope. Inferred rationale — restarting processes and checking actual AMQP
+messages can expose problems that isolated tests with a simulated clock
+or broker cannot detect.
+
+### Expected result
+
+An independent release decision with regression evidence for R1–R6,
+publisher contention and the document lifecycle. Keep application code
+unchanged and keep the result local.
+
+### Actual result and verification
+
+No blocker found for the local Compose release at `5c4ded9`. Reviewed
+the changes from `fc63467` and used two disposable Compose projects with
+separate ports, databases, storage and brokers. Seven regression cases
+failed against read-only mounts of the original application, routes and
+views. The same cases passed on the candidate with 72 assertions. R2
+used the separate Docker permissions script and full startup checks.
+
+- Ran `docker compose config --quiet` and `docker compose up -d --build`.
+  Verified UID 33 on the Desktop bind mount and UID 1000 on a Linux volume
+  with mode 0755. With RabbitMQ stopped, rebuilding and recreating web and
+  scheduler preserved the settings and document checksums, session and row.
+- Ran `docker compose run --rm php php artisan test` (47 tests, 514
+  assertions) and the separate `php artisan test tests/Integration`
+  command in the same service (1 test, 27 assertions). Composer validation,
+  platform checks, Pint (43 files), JS syntax and both dependency audits
+  passed. The focused runs overlap the default suite.
+- Restarted scheduler while both MySQL reads were blocked. Three locks
+  had 55 seconds left before restart. The 14:52 UTC tick skipped both
+  tasks. At 14:53 both resumed without intervention. The original manual
+  ID reached RabbitMQ, cleanup removed the expired bytes and row, and
+  the new expiry ID arrived at 14:54. A separate blocked cleanup started
+  at 14:52:28 and its process and lock were gone by 14:53:15 while the
+  table was still locked.
+- Stopped RabbitMQ during both deletion paths. Both outbox rows survived
+  failed publication. Two direct commands skipped a scheduled publisher.
+  A second direct command also skipped an active direct publisher.
+  With a 41-second row lock, the publisher finished one send and the next
+  pass drained the remaining row. Verified IDs, routing, JSON fields,
+  configured recipient, timestamps and persistent delivery via AMQP.
+  The first two messages also survived broker restart.
+- Compared both 10 MiB downloads byte for byte over HTTP and rejected
+  a PDF one byte over. Chromium at 1360 and 390 px exercised upload,
+  rename, download, cancel and delete. Also checked session isolation,
+  invalid DOCX namespace, Unicode rename cases, private HTML 503 with
+  a return link and automatic refresh at an accelerated deadline.
+  The server denied access before the next physical cleanup.
+
+### Issues found and corrections
+
+The default Buildx activity directory was read-only. The README workaround
+using a temporary `BUILDX_CONFIG` worked. No application changes were
+needed. The Linux volume ran on Docker Desktop. The checks did not cover
+a separate native Linux host, a full day of elapsed time or production.
+At-least-once delivery permits retries after interrupted sends. The
+notification contract ends at RabbitMQ.

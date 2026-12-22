@@ -239,3 +239,18 @@ regressions and limitations. The default suite passed 47 tests with 514
 assertions and RabbitMQ integration passed 1 test with 27 assertions.
 Strict rejection of repeated scalar multipart fields remains outside this
 change. Publication and production deployment are deferred.
+
+### Independent release verification · 2026-12-22
+
+No remaining blocker found for the local Compose release at `5c4ded9`.
+[Verification details](AI_PROMPTS.md#011-independently-verify-release-readiness)
+cover both clean stacks, the interrupted scheduler, competing publishers,
+broker recovery and the browser lifecycle. Seven regression cases failed
+on the original code and passed on the candidate. The Docker permissions
+check passed separately. The default and integration suites passed again
+with 47 tests (514 assertions) and 1 test (27 assertions), respectively.
+
+Final AMQP reads found six distinct messages in one disposable stack and
+five in the other, matching all eleven deletions. Both outboxes were empty.
+This observation is consistent with the at-least-once contract. Native
+Linux host and production verification remain outside this run.
