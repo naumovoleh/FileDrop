@@ -1,14 +1,16 @@
 # FileDrop
 
-FileDrop stores temporary documents for one browser session. This repository
-runs a local Laravel 13 development stack with PHP 8.4, MySQL 8.4, RabbitMQ,
-Apache and the Laravel scheduler. Git and Docker with Compose are the only
-host tools required.
+FileDrop lets you upload one PDF or DOCX at a time, up to **10 MiB**.
+Drag a file onto Upload or choose it from disk. My Files shows the total
+count, storage used and time left. Download, rename or delete files there.
+
+Only the browser session that uploaded a file can access it. Losing the
+session ends access. Each document expires **24 hours after upload**, even
+if the session is still active.
 
 ## Screenshots
 
-Chromium shows Upload and My Files at 1360 × 820 and 390 × 844 CSS pixels.
-The mobile captures use double resolution. Open any image for the full view.
+Upload and My Files in Chromium at desktop and mobile widths.
 
 <p>
   <a href="docs/screenshots/upload-desktop.png"><img src="docs/screenshots/upload-desktop.png" width="76%" alt="Upload on desktop with the drop zone, file size limit and 24-hour policy"></a>
@@ -21,185 +23,151 @@ The mobile captures use double resolution. Open any image for the full view.
 
 ## Start the application
 
-From the repository root, run the following commands.
+1. Install [Docker Desktop](https://docs.docker.com/compose/install/) and start it.
+   On Linux you can also use Docker Engine with the
+   [Compose plugin](https://docs.docker.com/compose/install/linux/).
+2. Open the project directory in a terminal. Use a checkout owned by your
+   regular user. Leave local ports 8080 and 15672 free.
+3. Run the following commands. Docker builds the frontend assets, installs
+   locked dependencies, creates missing settings and runs migrations.
 
 ```sh
+docker compose version
 docker compose config --quiet
 docker compose up -d --build
 docker compose ps -a
 ```
 
-Open [FileDrop](http://127.0.0.1:8080/) and
-[RabbitMQ Management](http://127.0.0.1:15672/). The broker can take a little
-longer to start. Use `RABBITMQ_USER` and `RABBITMQ_PASSWORD` from the generated
-local `.env`. The app vhost is `filedrop`. MySQL and AMQP have no host ports.
+Expect `settings` and `init` to exit with code 0. The four running services
+are `php`, `scheduler`, `mysql` and `rabbitmq`. The broker may need a little
+longer to start. PHP, Node.js and cron require no host installation.
 
-On Linux use a checkout owned by your regular user. The image entrypoint
-uses root briefly to match `www-data` to the checkout UID and prepare Docker
-volumes. It drops privileges before running Composer, Artisan or Apache.
-Use `docker compose exec --user www-data php` for commands in the running
-container because Docker exec bypasses the entrypoint.
+| Service | Local URL |
+| --- | --- |
+| Upload | [127.0.0.1:8080](http://127.0.0.1:8080/) |
+| My Files | [127.0.0.1:8080/my-files](http://127.0.0.1:8080/my-files) |
+| RabbitMQ Management | [127.0.0.1:15672](http://127.0.0.1:15672/) |
 
-The one-off `settings` container creates missing local settings, generates
-random database and broker passwords and installs locked PHP dependencies.
-The one-off `init` container waits for MySQL, generates a missing app key,
-checks storage, copies Bootstrap, jQuery and the Inter font and migrates.
-Both containers should exit with status 0. The browser loads all assets
-from FileDrop, including the font and icons. Web and scheduler share the
-checkout and private documents volume. Both can run with the broker offline.
+For startup errors, run `docker compose logs settings init php scheduler`.
+If Buildx cannot write its activity file, retry in a POSIX shell with
+`BUILDX_CONFIG="$(mktemp -d)" docker compose up -d --build`.
+Stop with `docker compose down` to retain the data volumes.
 
-Keep `.env` and the Docker volumes together. Rebuilding preserves both.
-Changing bootstrap passwords in `.env` will not rotate accounts in existing
-volumes. Stop with `docker compose down` and omit `-v` to retain local data.
-Use `docker compose logs settings init php scheduler` to diagnose startup.
-Background command warnings go to the daily logs in `storage/logs/`.
-If Buildx cannot write its activity file in a restricted session, prefix the
-build command with `BUILDX_CONFIG="$(mktemp -d)"`.
+## Environment
 
-## Using FileDrop
+First startup creates a local `.env` from [the template](.env.example).
+Keep it private and retain it with the volumes. Changing a bootstrap
+password in this file does not rotate credentials in an existing volume.
 
-1. On [Upload](http://127.0.0.1:8080/), choose or drop one PDF or DOCX
-   up to 10 MiB. Check the name and size, then select **Upload file**.
-   The progress bar measures the transfer. FileDrop checks the document
-   before opening [My Files](http://127.0.0.1:8080/my-files).
-2. Use the same browser session and hostname to see your documents. The
-   arrow downloads a file, the pencil changes its name without changing
-   its extension, and the trash icon asks for confirmation before deleting.
-3. Each file expires 24 hours after upload. The totals cover all pages.
-   The list refreshes at the earliest expiry, even for a file on another page.
+| Setting | Purpose |
+| --- | --- |
+| `APP_KEY`, `DB_PASSWORD`, `RABBITMQ_PASSWORD` | Generated on first startup. |
+| `RABBITMQ_USER`, `RABBITMQ_VHOST` | Both default to `filedrop`. Use the generated password for Management. |
+| `DELETION_NOTIFICATION_EMAIL` | Recipient saved when deletion completes. Set a valid address before deleting a test file. |
+| `DOCUMENTS_DISK` | Defaults to the private `local` disk. Keep existing disks available until their documents expire and cleanup finishes. |
+| `SESSION_LIFETIME`, `SESSION_EXPIRE_ON_CLOSE` | Default to 1440 idle minutes and a browser-session cookie. |
 
-The browser session cookie expires on close and the server allows 24 hours
-of inactivity. A new session cannot recover old files. The server checks
-expiry on each operation and limits requests to 120 per minute per IP.
-The default `DOCUMENTS_DISK=local` stores private data in a named volume.
-Keep old disks available until their documents have been removed.
+## Architecture
 
-## Test in Docker
+- **Laravel 13, PHP 8.4 and Apache** serve Blade pages. Bootstrap 5 and
+  jQuery handle the interface and asynchronous upload progress. A Node 22
+  build stage bundles local assets.
+- **MySQL 8.4** stores metadata and sessions. Each request checks a
+  session-specific owner ID and the UTC expiry. The server validates file
+  size, extension, MIME, signature and basic DOCX structure. The web and
+  scheduler containers share a private volume. UUID filenames let users
+  rename files without moving their contents.
+- **Deletion** uses the same service for both paths. It records the reason,
+  hides the file and removes its bytes. One transaction then removes the
+  metadata and saves a notification in the MySQL outbox. The scheduler
+  retries incomplete deletions every minute.
+- **RabbitMQ 4** receives persistent JSON via php-amqplib. A separate
+  minute job publishes the outbox and removes only confirmed, routed
+  events. A shared lock prevents simultaneous manual and scheduled
+  publishers. Broker downtime leaves the outbox available for retry.
+
+## Local lifecycle check
+
+Use two disposable files. Copy both document UUIDs from the download links
+in My Files. Delete one file with the trash button and confirm. To expire
+the other without waiting 24 hours, open the MySQL client and enter
+`DB_PASSWORD` from the local `.env` when prompted.
+
+```sh
+docker compose exec mysql mysql -u filedrop -p filedrop
+```
+
+Replace the placeholder with the **remaining test file's UUID**.
+
+```sql
+UPDATE documents SET expires_at = UTC_TIMESTAMP()
+WHERE id = '<test-document-uuid>' AND deletion_reason IS NULL;
+```
+
+Check that one row changed. Reload My Files. The file should disappear
+from the totals and its download link should return 404 immediately.
+After the next scheduled cleanup, run the following query in the same
+client with the same UUID. Expect zero rows remaining.
+
+```sql
+SELECT COUNT(*) FROM documents WHERE id = '<test-document-uuid>';
+```
+
+For an immediate check, run both commands in another terminal. They process
+**all** due deletions and pending notifications in this local stack.
+
+```sh
+docker compose exec --user www-data php php artisan documents:cleanup
+docker compose exec --user www-data php php artisan notifications:publish
+```
+
+### Inspect RabbitMQ messages
+
+1. Sign in to [Management](http://127.0.0.1:15672/) with `RABBITMQ_USER`
+   and `RABBITMQ_PASSWORD` from `.env`.
+2. Under **Queues and Streams**, open
+   [filedrop.email.requests](http://127.0.0.1:15672/#/queues/filedrop/filedrop.email.requests)
+   in the `filedrop` vhost. The first publication creates the queue.
+   Scheduled cleanup and publication run independently, so a new event
+   may wait until the following minute.
+3. Expand **Get messages**, select **Nack message requeue true** to keep
+   the messages, request enough to include both tests and click **Get Message(s)**.
+4. Match each `document_id` to its UUID. Expect `manual` and `expired`
+   reasons, distinct `event_id` values and the configured `recipient`.
+
+## Automated tests
+
+With the stack and broker running, run both suites from the project root.
 
 ```sh
 docker compose run --rm php php artisan test
+docker compose run --rm php php artisan test tests/Integration
 ```
 
-PHPUnit uses the isolated MySQL database `filedrop_test`. Tests can reset
-that schema. Keep application data in `filedrop`. The PHP service runs as
-`www-data` and mounts this checkout at `/workspace`.
+PHPUnit resets the isolated `filedrop_test` database. The separate RabbitMQ
+test uses a temporary vhost and verifies both deletion paths after an outage.
 
-With RabbitMQ running, run `docker compose run --rm php php artisan test tests/Integration`
-to exercise both deletion paths against a temporary vhost. The test simulates
-an unavailable port, restores the AMQP endpoint, checks message persistence
-settings and reads back both requests. It deletes its own vhost on exit.
-
-To check Linux permissions after building the image, run the regression
-check with an empty UID 1000 workspace and disposable volumes.
+Check Linux filesystem permissions in a disposable UID 1000 workspace
+using the running PHP service's image.
 
 ```sh
 docker run --rm -i --tmpfs /workspace:uid=1000,gid=1000,mode=0755 \
   -v /workspace/storage/app/private -v /run/filedrop -v /run/broker \
-  filedrop-php:dev sh -s < tests/Docker/permissions.sh
+  "$(docker compose images -q php)" sh -s < tests/Docker/permissions.sh
 ```
-
-## Local lifecycle check
-
-Use disposable local data only. Change `DELETION_NOTIFICATION_EMAIL` in
-`.env` to configure the recipient. The address is saved with each deletion
-event. A failed deletion stays hidden and retries every minute. A broker
-outage leaves requests in MySQL until RabbitMQ confirms them.
-
-The two scheduled commands run independently. Each gets 45 seconds plus
-5 seconds to terminate. An abandoned scheduler lock expires after one
-minute. Allow for the following minute tick when checking recovery.
-Manual and scheduled publishers share a separate 60-second lock. A
-competing invocation reports `Another publisher is running.` and exits.
-After 35 seconds a publisher stops starting new sends. Pending events
-stay in MySQL for the next run.
-
-1. Run `docker compose up -d --build`. Open [Upload](http://127.0.0.1:8080),
-   upload two test files and open My Files. Save both UUIDs from the
-   download links. Delete the second file manually.
-2. Open the MySQL client with `docker compose exec mysql mysql -u filedrop -p filedrop`.
-   Use the local database password from `.env`. Replace the placeholder
-   in both SQL statements with the first file's UUID. Confirm exactly one
-   row changed.
-
-   ```sql
-   UPDATE documents
-   SET expires_at = UTC_TIMESTAMP()
-   WHERE id = '<test-document-uuid>' AND deletion_reason IS NULL;
-   ```
-
-3. Reload My Files immediately. The expired row should disappear from the
-   list and totals, and its download link should return 404. Leave the
-   scheduler running. After the next minute tick, run the query below
-   in the same client. The count should be zero after cleanup.
-
-   ```sql
-   SELECT COUNT(*) FROM documents WHERE id = '<test-document-uuid>';
-   ```
-
-4. In another terminal, run `docker compose exec --user www-data php php artisan notifications:publish`
-   to publish pending requests immediately. If the scheduler has already
-   published, there may be nothing left to send. Open [RabbitMQ Management](http://127.0.0.1:15672)
-   using the local management credentials. Open the
-   [request queue](http://127.0.0.1:15672/#/queues/filedrop/filedrop.email.requests)
-   and expand **Get messages**. Choose **Nack message requeue true**,
-   request enough messages to include earlier tests and click **Get Message(s)**.
-   Match the two document IDs, distinct event IDs,
-   configured recipient and reasons `manual` and `expired`. No email is sent.
-
-For a faster check of the cleanup logic, run
-`docker compose exec --user www-data php php artisan documents:cleanup` after step 2 and
-then publish. This skips the wait and does not verify scheduler execution.
-
-## Local acceptance results
-
-The [review follow-up](docs/QA_REVIEW.md#resolution-status) covers scheduler
-restart recovery, concurrent publishers, Linux volume permissions and
-regressions for list consistency, validation and download failures.
-
-Verified on 2026-12-22 with PHP 8.4.29, Laravel 13.48.0 and PHPUnit 12.5.50.
-
-- A clean Git export started without `.env` or `vendor/` using isolated
-  Docker names and ports. Rebuilding the main stack preserved the app key,
-  database and shared private storage.
-- The default suite passed 47 tests with 514 assertions. The real RabbitMQ
-  suite passed 1 test with 27 assertions. Composer validation, platform checks,
-  dependency audits, Pint and the JavaScript syntax check passed.
-- Chromium verified PDF and DOCX operations at 1360 and 390 px, real upload
-  progress, session isolation and automatic totals refresh across pages.
-  Layout checks covered widths from 320 to 1440 px. Automated axe checks
-  passed for the tested states. Mobile testing used touch emulation.
-  The walkthrough confirmed a 404 before scheduled removal, followed by
-  physical cleanup and both messages in the management UI.
-- With RabbitMQ stopped, deletion still worked. Publishing after recovery
-  drained both outbox rows. The messages retained their IDs after a broker
-  restart. See [the verification record](PLAN.md#verification-record).
 
 ## Limitations and deferred work
 
-- This is a local HTTP stack. Before public deployment configure HTTPS,
-  production credentials, restricted broker permissions and storage quotas.
-  The local RabbitMQ account can administer the test vhost.
-- [Layered upload checks](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)
-  can accept damaged, encrypted or active PDFs. Basic DOCX checks cover only
-  selected parts. Keep downloads private and attachment-only. Assess malware
-  scanning and deeper format checks before public use.
-- Session loss ends access. The 24-hour deadline blocks new requests.
-  An open download may finish. Physical deletion depends on the scheduler
-  and storage availability. An interrupted upload can leave an untracked
-  private file beyond 24 hours. Revisit reconciliation if strict erasure
-  guarantees are required.
-- RabbitMQ can receive duplicates after an uncertain confirmation. Any
-  future consumer must deduplicate by event ID. Without a consumer, messages
-  accumulate. Broker outages also grow the MySQL outbox. Define retention,
-  capacity limits, monitoring and alerting before production.
-- Production load and crash testing, forced UUID collisions and exhaustive
-  format coverage are deferred. The initial checks focus on the document
-  lifecycle, real broker behavior and browser verification.
+- The Compose stack targets local HTTP. Public deployment requires HTTPS,
+  production credentials, restricted broker access and capacity planning.
+- Format checks cannot guarantee valid or malware-free documents. PHP
+  retains the last repeated scalar `file` part. Only one file is stored.
+- Physical removal depends on the scheduler and storage. An authorized
+  stream can finish after expiry. A crash during upload can leave an
+  untracked private object.
+- FileDrop produces email requests only. No consumer or SMTP service runs,
+  so messages accumulate. Delivery is at least once. Consumers should
+  deduplicate retries by `event_id`.
 
-## Working on FileDrop
-
-- [Project instructions and local skill installation](AGENTS.md)
-- [Current scope and next steps](PLAN.md)
-- [Prompt history and verification](AI_PROMPTS.md)
-
-Keep commits local on `main` until the user explicitly approves publication.
+[Implementation plan](PLAN.md) · [QA review](docs/QA_REVIEW.md) ·
+[Development history](AI_PROMPTS.md) · [Project instructions](AGENTS.md)
