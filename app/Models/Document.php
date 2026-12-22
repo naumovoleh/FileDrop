@@ -31,6 +31,20 @@ final class Document extends Model
         $query->where('owner_id', $owner)->whereNull('deletion_reason')->where('expires_at', '>', $at);
     }
 
+    public static function findVisible(string $id, ?string $owner, bool $lock = false): self
+    {
+        $query = self::query()->visibleTo($owner, now());
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+
+        $document = $query->find($id);
+        // The lock wait itself can cross the deadline.
+        abort_unless($document && $document->expires_at->isAfter(now()), 404);
+
+        return $document;
+    }
+
     public function path(): string
     {
         return "documents/{$this->id}.{$this->extension}";

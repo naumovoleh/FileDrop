@@ -4,12 +4,19 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\RenameDocumentRequest;
 use App\Http\Requests\UploadDocumentRequest;
 use App\Models\Document;
+use App\Services\DocumentDeletionService;
 use App\Services\DocumentUploadService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use League\Flysystem\FilesystemException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class DocumentController extends Controller
 {
@@ -29,5 +36,46 @@ final class DocumentController extends Controller
         $document = $uploads->store($request->file('file'), $request->session()->get('owner_id'));
 
         return response()->json(['id' => $document->id], 201);
+    }
+
+    public function download(Request $request, string $id): StreamedResponse
+    {
+        $document = Document::findVisible($id, $request->session()->get('owner_id'));
+        try {
+            $stream = Storage::disk($document->disk)->readStream($document->path());
+        } catch (FilesystemException) {
+            abort(503, 'File unavailable. Try again later.');
+        }
+        abort_unless(is_resource($stream), 503, 'File unavailable. Try again later.');
+
+        return response()->streamDownload(function () use ($stream): void {
+            try {
+                fpassthru($stream);
+            } finally {
+                fclose($stream);
+            }
+        }, $document->filename(), [
+            'Content-Type' => $document->extension === 'pdf' ? Document::PDF : Document::DOCX,
+            'Content-Length' => $document->size_bytes,
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function update(RenameDocumentRequest $request, string $id): Response
+    {
+        DB::transaction(function () use ($request, $id): void {
+            $document = Document::findVisible($id, $request->session()->get('owner_id'), lock: true);
+            $document->display_name = $request->validated('display_name');
+            $document->save();
+        });
+
+        return response()->noContent();
+    }
+
+    public function destroy(Request $request, string $id, DocumentDeletionService $deletions): Response
+    {
+        $done = $deletions->manual($id, $request->session()->get('owner_id'));
+
+        return response()->noContent($done ? 204 : 202);
     }
 }

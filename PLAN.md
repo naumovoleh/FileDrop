@@ -155,7 +155,7 @@ mounts preserve built assets. Verify startup twice without data loss.
 - [x] **M0** — Dockerized PHP CLI workspace, local skills and revised plan.
 - [x] **M1** — Scaffold Laravel after approval. Verify clean Compose startup and baseline tests.
 - [x] **M2** — Add migrations, session ownership, validation, private upload and a working list.
-- [ ] **M3** — Complete downloads, rename, manual deletion, expiry and transactional outbox.
+- [x] **M3** — Complete downloads, rename, manual deletion, expiry and transactional outbox.
 - [ ] **M4** — Publish to RabbitMQ and prove retry after outage. Verify the full lifecycle before polish.
 - [ ] **M5** — Refine frontend and UX. Verify drag and drop, keyboard controls, responsive layouts, progress, totals, countdowns, empty states and errors.
 - [ ] **M6** — Run final acceptance, verify the [local walkthrough](README.md#planned-lifecycle-check) and update documentation with observed results.
@@ -185,3 +185,6 @@ Record results per milestone and commit locally. Publication requires separate a
 - M2 — UploadTest passed 26 tests. Full suite passed 27 tests with 153
   assertions. Verified exact 10 MiB PDF and DOCX uploads, session scoping,
   two-page totals, CSRF, invalid files, rollback and lost confirmation.
+- M3 — LifecycleTest passed 8 tests, including prepare and finalization
+  failures, isolation, attachment bytes and exact expiry boundaries.
+  Full suite passed 35 tests with 268 assertions.

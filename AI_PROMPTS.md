@@ -709,3 +709,13 @@ and session-scoped listing. Ran UploadTest, then the full Docker suite
 The first boundary test exposed compressed padding in the DOCX fixture.
 Writing a new uncompressed member produced exactly 10,485,760 bytes.
 The database and stored bytes matched for both formats.
+
+### M3 result, verification and corrections
+
+Added private downloads, stem editing, manual and scheduled deletion,
+retryable claims and transactional outbox writes. Verified all six routes,
+the minute schedule, Pint, LifecycleTest and the full Docker suite
+(35 tests, 268 assertions). The first run exposed an invalid static call
+to a protected Eloquent scope. Calling it on the query builder fixed the
+shared lookup. Corrected test expectations for associative key order and
+a second visible file with the same name.
