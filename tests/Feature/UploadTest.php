@@ -71,6 +71,11 @@ final class UploadTest extends TestCase
             'macro' => ['word/vbaProject.bin' => 'bin'],
             'bad root' => ['word/document.xml' => '<doc/>'],
             'bad type' => ['[Content_Types].xml' => '<Types/>'],
+            'override outside content types namespace' => [
+                '[Content_Types].xml' => '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+                    <Override xmlns="" PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+                </Types>',
+            ],
             'malformed' => ['word/document.xml' => '<document>'],
             'doctype' => ['_rels/.rels' => '<!DOCTYPE Relationships><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>'],
         ] as $label => $parts) {

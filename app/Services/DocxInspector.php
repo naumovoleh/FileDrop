@@ -12,6 +12,8 @@ final class DocxInspector
 {
     private const int XML_LIMIT = 8 * 1024 * 1024;
 
+    private const string CONTENT_TYPES_NS = 'http://schemas.openxmlformats.org/package/2006/content-types';
+
     private const string MAIN_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml';
 
     public function accepts(string $path): bool
@@ -94,7 +96,7 @@ final class DocxInspector
                 if ($reader->depth === 0) {
                     $valid = match ($part) {
                         '[Content_Types].xml' => $reader->localName === 'Types'
-                            && $reader->namespaceURI === 'http://schemas.openxmlformats.org/package/2006/content-types',
+                            && $reader->namespaceURI === self::CONTENT_TYPES_NS,
                         '_rels/.rels' => $reader->localName === 'Relationships'
                             && $reader->namespaceURI === 'http://schemas.openxmlformats.org/package/2006/relationships',
                         'word/document.xml' => $reader->localName === 'document' && in_array($reader->namespaceURI, [
@@ -110,7 +112,8 @@ final class DocxInspector
                         return false;
                     }
                     if ($reader->getAttribute('PartName') === '/word/document.xml') {
-                        if ($main || $reader->localName !== 'Override' || $type !== self::MAIN_TYPE) {
+                        if ($main || $reader->localName !== 'Override'
+                            || $reader->namespaceURI !== self::CONTENT_TYPES_NS || $type !== self::MAIN_TYPE) {
                             return false;
                         }
                         $main = true;
