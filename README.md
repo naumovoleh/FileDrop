@@ -1,35 +1,53 @@
 # FileDrop
 
-FileDrop is a planned Laravel 13 project. This checkout provides a Docker
-development environment. There is no Laravel application, web endpoint or
-application test suite yet.
+FileDrop stores temporary documents for one browser session. This repository
+runs a local Laravel 13 development stack with PHP 8.4, MySQL 8.4, RabbitMQ,
+Apache and the Laravel scheduler. Git and Docker with Compose are the only
+host tools required.
 
-## Check the environment
+## Start the application
 
-Start Docker and run these commands from the repository root. You need Git,
-Docker Engine and the Docker Compose plugin on the host. PHP 8.4 and Composer 2
-run in the container.
+From the repository root, run the following commands.
 
 ```sh
-docker version
-docker compose version
 docker compose config --quiet
-docker compose build php
-docker compose run --rm php php --version
-docker compose run --rm php composer --version
+docker compose up -d --build
+docker compose ps -a
 ```
 
-The `php` service mounts this checkout at `/workspace`. Each command runs as
-`www-data` and removes its container on exit. Files written in the checkout
-persist. To open a shell, run `docker compose run --rm php sh`.
+Open [FileDrop](http://127.0.0.1:8080/) and
+[RabbitMQ Management](http://127.0.0.1:15672/). The broker can take a little
+longer to start. Use `RABBITMQ_USER` and `RABBITMQ_PASSWORD` from the generated
+local `.env`. The app vhost is `filedrop`. MySQL and AMQP have no host ports.
 
-If Buildx cannot write its activity file in a restricted session, use
-`BUILDX_CONFIG="$(mktemp -d)" docker compose build php` for that build.
+The one-off `settings` container creates missing local settings, generates
+random database and broker passwords and installs locked PHP dependencies.
+The one-off `init` container waits for MySQL, generates a missing app key,
+checks storage, copies locally built Bootstrap and jQuery assets and migrates.
+Both should exit with status 0. Web and scheduler share the checkout and
+private documents volume. The broker can be offline while both run.
+
+Keep `.env` and the Docker volumes together. Rebuilding preserves both.
+Changing bootstrap passwords in `.env` will not rotate accounts in existing
+volumes. Stop with `docker compose down` and omit `-v` to retain local data.
+Use `docker compose logs settings init php scheduler` to diagnose startup.
+If Buildx cannot write its activity file in a restricted session, prefix the
+build command with `BUILDX_CONFIG="$(mktemp -d)"`.
+
+## Test in Docker
+
+```sh
+docker compose run --rm php php artisan test
+```
+
+PHPUnit uses the isolated MySQL database `filedrop_test`. Tests can reset
+that schema. Keep application data in `filedrop`. The PHP service runs as
+`www-data` and mounts this checkout at `/workspace`.
 
 ## Planned lifecycle check
 
 **For use after M4.** These steps describe the proposed local stack. The
-current CLI workspace cannot run them yet. Use disposable local data only.
+full walkthrough requires lifecycle support. Use disposable local data only.
 
 1. Run `docker compose up -d --build`. Open [Upload](http://127.0.0.1:8080),
    upload two test files and open My Files. Save both UUIDs from the

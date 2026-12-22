@@ -1,7 +1,7 @@
 # FileDrop implementation and test plan
 
-**Planning only.** The Dockerized PHP CLI workspace and project skills are ready.
-Wait for approval before scaffolding. [Original brief](AI_PROMPTS.md#003-review-and-plan-filedrop)
+The architecture and implementation plan were approved in [entry 007](AI_PROMPTS.md#007-implement-the-approved-filedrop-plan).
+[Original brief](AI_PROMPTS.md#003-review-and-plan-filedrop)
 and [scope revision](AI_PROMPTS.md#006-simplify-the-filedrop-plan) define the requirements.
 
 ## Product scope
@@ -25,7 +25,7 @@ Use standard Laravel database sessions. Store one random `owner_id` UUID
 in the session on the first page visit. Require that session for uploads.
 Never accept an owner from the browser or use the session cookie as a
 document key. Keep CSRF protection, HttpOnly and SameSite cookies, Secure
-over HTTPS and standard Laravel throttling. Proposed defaults are a browser
+over HTTPS and standard Laravel throttling. Session defaults are a browser
 session cookie and a 24-hour idle limit. Explain that losing the session
 ends access permanently, while expiry still runs.
 
@@ -139,8 +139,9 @@ frontend assets. No host runtimes or cron. Keep local secrets out of Git.
 
 | Service | Responsibility |
 | --- | --- |
+| `settings` | Prepare local credentials and locked dependencies before the database and broker start. |
 | `php` | PHP 8.4, Apache serving only `public/` on localhost:8080, Composer, pdo_mysql, zip, fileinfo and XML. |
-| `init` | Wait for healthy MySQL, create missing local settings and app key once, install locked dependencies, prepare permissions and migrate. Preserve existing settings. |
+| `init` | Wait for healthy MySQL, create a missing app key, check permissions, copy assets and migrate. Preserve existing settings. |
 | `scheduler` | Same app image, dependencies, configuration and private volume as web. Run `php artisan schedule:work` with separate overlap protection for each command. |
 | `mysql` | MySQL 8.4, persistent data, app user and database both named `filedrop` locally. |
 | `rabbitmq` | Management image, stable node name, persistent data, dedicated credentials and Management UI on localhost:15672. |
@@ -152,7 +153,7 @@ mounts preserve built assets. Verify startup twice without data loss.
 ## Milestones and acceptance
 
 - [x] **M0** — Dockerized PHP CLI workspace, local skills and revised plan.
-- [ ] **M1** — Scaffold Laravel after approval. Verify clean Compose startup and baseline tests.
+- [x] **M1** — Scaffold Laravel after approval. Verify clean Compose startup and baseline tests.
 - [ ] **M2** — Add migrations, session ownership, validation, private upload and a working list.
 - [ ] **M3** — Complete downloads, rename, manual deletion, expiry and transactional outbox.
 - [ ] **M4** — Publish to RabbitMQ and prove retry after outage. Verify the full lifecycle before polish.
@@ -174,3 +175,10 @@ No additional permanent test services.
 | Browser | Upload, rename, download and delete in a desktop and narrow viewport. Verify remaining time, all-page totals, session isolation and automatic removal using the README steps. |
 
 Record results per milestone and commit locally. Publication requires separate approval.
+
+## Verification record
+
+- M1 — Compose configuration, build, first startup, platform checks and repeat
+  startup passed. The repeat kept the same `.env`, migrations and private
+  test file. Apache and the management interface responded. PHPUnit 12.5.50
+  passed the isolated MySQL baseline (1 test, 5 assertions).

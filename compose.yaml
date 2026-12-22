@@ -1,10 +1,89 @@
 name: filedrop
 
+x-app: &app
+  image: filedrop-php:dev
+  pull_policy: never
+  volumes:
+    - .:/workspace
+    - documents:/workspace/storage/app/private
+
 services:
-  php:
-    build: ./docker/php
-    working_dir: /workspace
+  settings:
+    <<: *app
     volumes:
       - .:/workspace
+      - credentials:/run/filedrop
+      - broker_credentials:/run/broker
+    command: sh docker/prepare.sh
+
+  mysql:
+    image: mysql:8.4
+    depends_on:
+      settings:
+        condition: service_completed_successfully
     environment:
-      COMPOSER_HOME: /tmp/composer
+      MYSQL_DATABASE: filedrop
+      MYSQL_USER: filedrop
+      MYSQL_PASSWORD_FILE: /run/filedrop/mysql
+      MYSQL_ROOT_PASSWORD_FILE: /run/filedrop/root
+    volumes:
+      - mysql:/var/lib/mysql
+      - credentials:/run/filedrop:ro
+      - ./docker/testing.sql:/docker-entrypoint-initdb.d/testing.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    hostname: rabbitmq
+    depends_on:
+      settings:
+        condition: service_completed_successfully
+    environment:
+      RABBITMQ_DEFAULT_USER: filedrop
+      RABBITMQ_DEFAULT_VHOST: filedrop
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        export RABBITMQ_DEFAULT_PASS="$$(cat /run/filedrop/rabbitmq)"
+        exec docker-entrypoint.sh rabbitmq-server
+    volumes:
+      - rabbitmq:/var/lib/rabbitmq
+      - broker_credentials:/run/filedrop:ro
+    ports:
+      - "127.0.0.1:15672:15672"
+
+  init:
+    <<: *app
+    depends_on:
+      mysql:
+        condition: service_healthy
+    command: sh docker/init.sh
+
+  php:
+    <<: *app
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  scheduler:
+    <<: *app
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    command: php artisan schedule:work
+
+volumes:
+  credentials:
+  broker_credentials:
+  documents:
+  mysql:
+  rabbitmq:

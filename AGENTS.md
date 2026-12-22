@@ -1,8 +1,6 @@
 # FileDrop project instructions
 
-Read [PLAN.md](PLAN.md) before starting work. The current scope is environment
-preparation. Wait for the user to request application development before
-scaffolding Laravel 13 or adding features.
+Read [PLAN.md](PLAN.md) before starting work. The implementation is approved.
 
 ## Project skills
 

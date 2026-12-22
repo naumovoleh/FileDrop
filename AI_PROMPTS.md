@@ -626,3 +626,77 @@ during upload can leave an untracked object. Unconsumed requests can fill
 broker storage. These risks were explained before editing and documented
 in the README. The plan retains private downloads, bounded archive reads,
 upload compensation and durable retries.
+
+## 007 Implement the approved FileDrop plan
+
+2026-12-22
+
+### Original prompt
+
+```text
+I've reviewed and approved the architecture and
+implementation plan.
+
+Read AGENTS.md, PLAN.md and AI_PROMPTS.md.
+
+Implement FileDrop according to the approved plan,
+starting with the Docker environment and Laravel setup.
+
+Work through the milestones sequentially.
+
+For each milestone, implement the functionality,
+run the relevant tests inside Docker, review your
+changes and update the progress in PLAN.md.
+
+Create meaningful Git commits after each successfully
+verified milestone.
+
+Continue autonomously through the implementation plan.
+
+If you encounter any issues, investigate the root cause
+and resolve them. Let me know if a significant
+architectural decision requires my input.
+
+Keep the implementation simple and maintainable.
+
+Prioritize functionality, security and reliability.
+We'll refine the frontend design separately.
+
+Once completed, provide the application URLs,
+testing results and any remaining issues.
+
+Do not push to GitHub yet.
+```
+
+### Purpose
+
+Build and verify the approved document lifecycle in sequence, with local
+commits and a reproducible handoff.
+
+### Why I structured the prompt this way
+
+Inferred from the request. Each milestone provides a checkpoint for review
+and testing. The priorities put working behavior and failure recovery first
+and reserve separate approval for publication.
+
+### Expected result
+
+A running local stack, verified application and browser flows, current
+documentation, local milestone commits and a report of outstanding risks.
+
+### Actual result and verification
+
+- M1 scaffolded Laravel 13.48.0 on PHP 8.4.29. The locked npm install,
+  Compose validation, PHP platform checks, migrations, Apache and broker
+  Management HTTP checks passed. Both the focused EnvironmentTest and
+  `docker compose run --rm php php artisan test` passed (1 test, 5 assertions).
+  The scheduler read a private test file written by the web service.
+
+### Issues found and corrections
+
+- Compose resolves environment variables before creating a new checkout's
+  `.env`. A one-off settings step now supplies generated passwords through
+  separate database and broker volumes. Repeated CLI startup was also
+  reinstalling dependencies, so setup checks the Composer manifests before
+  reinstalling. The project keeps its original instructions and prompt log
+  instead of the skeleton's documentation.

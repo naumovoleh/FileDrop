@@ -1,0 +1,8 @@
+{
+    "name": "filedrop",
+    "private": true,
+    "dependencies": {
+        "bootstrap": "^5.3",
+        "jquery": "^4.0"
+    }
+}
