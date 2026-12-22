@@ -282,3 +282,12 @@ Linux host and production verification remain outside this run.
 
 No open blocker for the local Compose scope. The [known limitations](README.md#limitations-and-deferred-work)
 still apply. Publication requires approval. Production deployment is deferred.
+
+### Optional Make workflow · 2026-12-22
+
+- [x] Added the [command reference](README.md#command-reference) and
+  [verified all 13 targets](AI_PROMPTS.md#013-add-optional-gnu-make-commands)
+  on macOS with Docker Desktop. A fresh export started with `make setup`.
+  Restart and down/up retained settings, documents and broker data.
+  Both test suites and Pint passed. Linux container checks covered help
+  and dry runs. Native Linux and Windows execution remain unverified.

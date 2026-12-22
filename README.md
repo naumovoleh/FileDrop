@@ -21,15 +21,34 @@ Upload and My Files in Chromium at desktop and mobile widths.
   <a href="docs/screenshots/files-mobile.png"><img src="docs/screenshots/files-mobile.png" width="21%" alt="My Files on mobile with download, rename and delete controls below each file name"></a>
 </p>
 
-## Start the application
+## Quick start
 
-1. Install [Docker Desktop](https://docs.docker.com/compose/install/) and start it.
-   On Linux you can also use Docker Engine with the
-   [Compose plugin](https://docs.docker.com/compose/install/linux/).
-2. Open the project directory in a terminal. Use a checkout owned by your
-   regular user. Leave local ports 8080 and 15672 free.
-3. Run the following commands. Docker builds the frontend assets, installs
-   locked dependencies, creates missing settings and runs migrations.
+Start [Docker Desktop](https://docs.docker.com/compose/install/) with Linux
+containers. Leave ports 8080 and 15672 free. GNU Make is optional. Both
+startup paths build the assets, install locked dependencies, create missing
+settings and run migrations inside Docker.
+
+**Linux and macOS** — Open a terminal in the project root. Use a checkout
+owned by your regular account. On Linux you can also install Docker Engine
+with the [Compose plugin](https://docs.docker.com/compose/install/linux/).
+
+**Windows PowerShell** — Start [Docker Desktop for Windows](https://docs.docker.com/desktop/setup/install/windows-install/)
+in Linux container mode. Open PowerShell in the project root. If GNU Make
+is available as `make` on your PATH, use the Make commands below. Otherwise
+run the same Docker Compose commands directly in PowerShell. No Bash shell
+is required on the host.
+
+### With GNU Make
+
+```sh
+make setup
+make status
+```
+
+Run `make` or `make help` for the command list. After the first build,
+use `make up` to start the stack again.
+
+### With Docker Compose
 
 ```sh
 docker compose version
@@ -51,7 +70,33 @@ longer to start. PHP, Node.js and cron require no host installation.
 For startup errors, run `docker compose logs settings init php scheduler`.
 If Buildx cannot write its activity file, retry in a POSIX shell with
 `BUILDX_CONFIG="$(mktemp -d)" docker compose up -d --build`.
-Stop with `docker compose down` to retain the data volumes.
+
+## Command reference
+
+| Make | Docker Compose equivalent | Purpose |
+| --- | --- | --- |
+| `make help` | None required | Show the default help screen. |
+| `make setup` | `docker compose up -d --build` | Build and start the complete stack. |
+| `make up` | `docker compose up -d` | Start with the existing image. |
+| `make down` | `docker compose down` | Remove containers and the network. Keep data volumes. |
+| `make restart` | `docker compose restart --no-deps mysql rabbitmq php scheduler` | Restart the four services without rerunning setup jobs. |
+| `make logs` | `docker compose logs --follow --tail 100` | Follow the last 100 lines per service. Press Ctrl+C to exit. |
+| `make status` | `docker compose ps -a` | Include completed setup jobs. |
+| `make test` | `docker compose run --rm php php artisan test` | Run the default PHPUnit suite. |
+| `make test-integration` | `docker compose run --rm php php artisan test tests/Integration` | Test with a running RabbitMQ broker. |
+| `make lint` | `docker compose run --rm php vendor/bin/pint --test` | Check PHP style without editing files. |
+| `make shell` | `docker compose exec --user www-data php sh` | Open a shell in the running PHP container. |
+| `make cleanup` | `docker compose exec --user www-data php php artisan documents:cleanup` | Remove expired files and retry pending deletions. |
+| `make publish` | `docker compose exec --user www-data php php artisan notifications:publish` | Send pending requests to RabbitMQ. |
+
+Use `make setup` after image changes. The shell, cleanup and publish commands
+require the running PHP service. `make publish` reads the MySQL outbox and
+sends messages to RabbitMQ.
+
+**Compatibility checks** — All targets ran on macOS with GNU Make 3.81
+and Docker Desktop. In a Linux container, GNU Make 4.4.1 ran the help target
+and expanded the remaining commands in dry-run mode. Native Linux and
+Windows PowerShell were reviewed only.
 
 ## Environment
 
@@ -113,7 +158,8 @@ client with the same UUID. Expect zero rows remaining.
 SELECT COUNT(*) FROM documents WHERE id = '<test-document-uuid>';
 ```
 
-For an immediate check, run both commands in another terminal. They process
+For an immediate check, run `make cleanup` then `make publish` in another
+terminal, or use the commands below. They process
 **all** due deletions and pending notifications in this local stack.
 
 ```sh
@@ -137,7 +183,8 @@ docker compose exec --user www-data php php artisan notifications:publish
 
 ## Automated tests
 
-With the stack and broker running, run both suites from the project root.
+With the stack and broker running, run `make test` then
+`make test-integration`, or use Docker Compose directly.
 
 ```sh
 docker compose run --rm php php artisan test
@@ -147,8 +194,8 @@ docker compose run --rm php php artisan test tests/Integration
 PHPUnit resets the isolated `filedrop_test` database. The separate RabbitMQ
 test uses a temporary vhost and verifies both deletion paths after an outage.
 
-Check Linux filesystem permissions in a disposable UID 1000 workspace
-using the running PHP service's image.
+Optional Linux filesystem check for a POSIX terminal on macOS or Linux.
+It uses the running PHP service's image in a disposable UID 1000 workspace.
 
 ```sh
 docker run --rm -i --tmpfs /workspace:uid=1000,gid=1000,mode=0755 \

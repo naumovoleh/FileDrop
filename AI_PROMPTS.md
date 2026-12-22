@@ -924,3 +924,101 @@ Checked the tracked file list, ignore rules and credential patterns. No
 local secrets or uploaded files were found in the tracked tree. Compared
 the earlier prompt blocks with the pre-release log and kept the existing
 translations. Publication remains subject to separate approval.
+
+## 013 Add optional GNU Make commands
+
+<details>
+<summary>Original prompt</summary>
+
+```text
+Let's improve the developer experience by adding
+a simple, cross-platform Makefile to the project root.
+
+The project should be easy to run on macOS, Linux
+and Windows with Docker Desktop.
+
+Review the existing Docker configuration and README
+before implementing it.
+
+Include the following commands:
+
+- make help
+- make setup
+- make up
+- make down
+- make restart
+- make logs
+- make status
+- make test
+- make test-integration
+- make lint
+- make shell
+- make cleanup
+- make publish
+
+The setup command should build and start the complete
+application from a clean repository clone.
+
+Keep the Makefile simple and self-documenting.
+Use .PHONY targets and make help as the default target.
+
+Reuse existing Docker Compose and Artisan commands.
+
+Cross-platform compatibility:
+
+- Support GNU Make on Linux, macOS and Windows
+  environments where Make is available.
+- Avoid host-specific shell commands and Bash-only syntax.
+- Avoid dependencies on host utilities such as grep,
+  awk, sed, chmod and Unix-specific path handling.
+- Run application-related commands inside Docker
+  containers wherever possible.
+- Use Docker Compose V2 syntax.
+- Ensure consistent behavior across operating systems.
+- Keep Make optional.
+
+Do not introduce destructive commands that remove
+persistent volumes or application data.
+
+Update README.md with:
+
+- Quick start using Make.
+- Quick start using standard Docker Compose commands.
+- Windows PowerShell instructions.
+- Linux and macOS instructions.
+- A table of Makefile commands and their equivalent
+  Docker Compose commands.
+
+Verify all commands in the available environment.
+
+Clearly distinguish tested platform compatibility
+from compatibility that has only been reviewed.
+
+Update AI_PROMPTS.md and create a focused Git commit.
+
+Do not push to GitHub yet.
+```
+
+</details>
+
+The goal was a short set of commands for the existing Docker workflow.
+**Inferred rationale** — keeping the Compose equivalents visible lets
+developers use the same project with or without GNU Make.
+
+Added 13 phony targets and [both quick starts](README.md#quick-start).
+The default help and `make help` matched. The command table matched the
+Make dry run. The first build timed out fetching the Composer image.
+Pulling that image separately and rerunning `make setup` succeeded without
+changes to the Docker configuration.
+
+All targets ran on macOS in a clean Git export with isolated Docker names,
+ports and volumes. Checked live logs, the interactive non-root shell,
+cleanup of an expired test PDF and publication of its event. Restart
+skipped both setup jobs. The active file, settings, database row and
+RabbitMQ event survived both restart and a down/up cycle. Pint passed
+43 files. PHPUnit passed 49 tests with 527 assertions and the separate
+RabbitMQ test passed 27 assertions.
+
+In a Linux container, GNU Make 4.4.1 ran help and expanded the recipes
+with same-named files present. Native Linux and Windows PowerShell were
+reviewed only.
