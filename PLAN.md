@@ -254,3 +254,31 @@ Final AMQP reads found six distinct messages in one disposable stack and
 five in the other, matching all eleven deletions. Both outboxes were empty.
 This observation is consistent with the at-least-once contract. Native
 Linux host and production verification remain outside this run.
+
+### Local release candidate · 2026-12-22
+
+- [x] Rechecked R1–R6 and publisher contention against the implementation
+  and prior recovery evidence. The scheduler, permissions and publishing
+  code are unchanged since the independent verification.
+- [x] Fixed two additional cases. Upload stems containing only dots and
+  Unicode separators now return 422 (`844d6b8`). An unavailable disk
+  configuration now gives the same private 503 guidance as a missing
+  file (`badce0a`). Both regressions failed before the fixes and passed
+  afterwards. Chromium confirmed both responses.
+- [x] Verified the [README](README.md) commands in a fresh export without
+  local settings, assets or dependencies. Separate Docker names and ports
+  kept the running project isolated. Both one-off services exited 0.
+  Checked the three default URLs on the existing local stack.
+- [x] Passed 49 default tests (527 assertions) and one real RabbitMQ test
+  (27 assertions) after correction and again in the fresh export.
+  The UID 1000 Docker check, Pint, Composer validation and platform checks,
+  JavaScript syntax and both dependency audits passed.
+- [x] Tested manual and accelerated expiry paths. Access ended before
+  cleanup. Repeated Management API reads with requeue preserved both
+  event IDs and matched the two document IDs, reasons and recipient.
+  A separate expired PDF disappeared on the next scheduled cleanup.
+- [x] Reviewed tracked files, Git exclusions, prompt text and documentation
+  links. See [entry 012](AI_PROMPTS.md#012-prepare-the-local-release).
+
+No open blocker for the local Compose scope. The [known limitations](README.md#limitations-and-deferred-work)
+still apply. Publication requires approval. Production deployment is deferred.

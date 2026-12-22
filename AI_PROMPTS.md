@@ -1,8 +1,40 @@
-# FileDrop prompt history
+# FileDrop development history
 
-## 001 · 2026-12-22 · Prepare the development environment
+All entries are from 22 December 2026. Expand a prompt to read the original
+English text. Entries 002, 004 and 005 retain the English translations of
+Russian messages under the [project language rules](AGENTS.md#language).
+Each result describes what was known at that stage.
 
-### Original prompt
+## How the work was organized
+
+**Planning first.** The owner set up a reproducible workspace, proposed
+the storage and deletion design, then asked for a critical review. Two
+planning rounds preceded approval in [007](#007-implement-the-approved-filedrop-plan).
+The revised [plan](PLAN.md) kept the transactional outbox to survive broker
+outages and used one deletion marker for retries. It deferred deeper format
+analysis, filesystem scans and production monitoring.
+
+**Tools and model selection.** The project used Codex with five
+[project-local skills](AGENTS.md#project-skills). Laravel and PHP guidance
+covered framework conventions and error handling. The OWASP, database
+and testing skills guided the checks for access control, transactions and
+failure recovery.
+
+Codex, based on GPT-6, handled the release preparation in entry 012.
+The earlier prompts and commits do not record a model per stage or a
+reason for choosing one. Independent review describes the verification
+process and does not imply a change of model.
+
+**Independent verification.** The first review tested the committed
+application against the plan before any fixes. It reproduced failures
+despite a passing suite. The follow-up ran the new regression cases against
+both revisions and checked real processes, files and messages. See the
+[original findings and resolution record](docs/QA_REVIEW.md).
+
+## 001 Prepare the development environment
+
+<details>
+<summary>Original prompt</summary>
 
 ```text
 I'm starting a new Laravel 13 project called FileDrop.
@@ -66,59 +98,21 @@ to AGENTS.md so they persist across sessions.
 Don't start application development yet.
 ```
 
-### Purpose
+</details>
 
-Prepare a reproducible Docker workspace and establish how future FileDrop
-changes will be tested, documented and committed.
+The goal was a Docker workspace with persistent project rules before any
+application development. **Inferred rationale** — naming five skills and
+their source made the installation reproducible.
 
-### Why I structured the prompt this way
+Verified the existing Git remote, PHP 8.4.29, Composer and Compose. A
+temporary Buildx directory resolved a write restriction. The pinned
+installer passed twice in a disposable checkout and preserved a modified
+manifest. Permissions still blocked the working checkout. No Laravel tests
+existed yet.
 
-Inferred from the request. Naming the repository, skill source and five
-allowed skills makes the setup verifiable. Separating environment setup,
-application development and publication leaves each decision with the user.
+## 002 Complete the local skill installation
 
-### Expected result
-
-A working Docker toolchain on `main`, exactly five ignored project skills,
-persistent instructions and a prompt log. No application scaffold or push.
-
-### Actual result
-
-The existing `main` branch already tracked the requested repository over SSH.
-The Docker image ran PHP 8.4.29 and Composer 2.11.4. The project instructions,
-README, plan, prompt history, Git exclusions and pinned installer were created
-or updated. The five skills were installed and compared with the reviewed
-source in a disposable checkout. Installation in the working checkout remains
-blocked. No Laravel application was created and no changes were pushed.
-
-### How I verified the implementation
-
-- Compared `git branch -vv`, `git remote -v` and `git ls-remote --symref`
-  over SSH and HTTPS. Both URLs resolved to `main` at `7600212`.
-- Checked the Docker client and server (29.9.3) and Compose (v5.7.0).
-  Ran `docker compose config --quiet`, built the image and ran the version
-  commands in the README.
-- Ran a non-root container check for a writable checkout, PHP 8.3 or later,
-  all 13 required extensions and Composer 2. All checks passed. There was no
-  application test suite to run.
-- Reviewed the five skill manifests, rule indexes and file types at
-  `03baa50b871f2726562db06fe8df7090d6b5c6c9`. The selected directories
-  contained 186 Markdown and JSON files.
-- Ran the installer twice in a temporary Git repository inside Docker.
-  Compared all five directories with the reviewed checkout using `diff -r`,
-  checked the manifest names and verified exclusions with `git check-ignore`.
-  A third run detected a deliberately edited manifest and preserved it.
-
-### Issues found and corrections
-
-- Buildx could not write its activity file under the home directory.
-  The build succeeded with a temporary `BUILDX_CONFIG` directory.
-- The session denied creation of `.agents/` in this checkout. The installer
-  is ready for a terminal with write access. See the [installation instructions](AGENTS.md#install-on-each-checkout).
-
-## 002 · 2026-12-22 · Complete the local skill installation
-
-### Prompt translated from Russian
+**Prompt translated from Russian**
 
 The original wording is preserved in `dc64dda:AI_PROMPTS.md`, line 124.
 
@@ -126,42 +120,17 @@ The original wording is preserved in `dc64dda:AI_PROMPTS.md`, line 124.
 I've granted access.
 ```
 
-### Purpose
+The owner granted the missing access. **Inferred rationale** — the original
+installation scope was unchanged.
 
-Finish installing the five reviewed skills in the FileDrop checkout.
-
-### Why I structured the prompt this way
-
-Inferred from the request. The short update addressed the access restriction
-reported in entry 001. The original scope and publication rules still applied.
-
-### Expected result
-
-The five requested skills match the pinned source and stay outside Git.
-
-### Actual result
-
-Docker installed all five skills and the upstream license in `.agents/skills/`.
-The installer verified each directory against the pinned revision.
-
-### How I verified the implementation
-
-`docker compose config --quiet` passed. Running
-`docker compose run --rm php sh scripts/install-skills.sh` produced five
-`Verified` lines. I checked the directory count and each manifest name.
-`git check-ignore --stdin` matched all 187 files, including the license.
-`git ls-files -- .agents/skills` returned no tracked files.
-
-### Issues found and corrections
-
-The new access resolved the write restriction from entry 001. The existing
-installer completed without changes.
+The Docker installer reported five verified directories. Git ignored all
+187 files including the license and tracked none. No installer change
+was necessary.
 
 ## 003 Review and plan FileDrop
 
-2026-12-22
-
-### Original prompt
+<details>
+<summary>Original prompt</summary>
 
 ```text
 We're building FileDrop, a web application for temporary
@@ -360,124 +329,49 @@ Present the proposed architecture and implementation
 plan for my review before writing application code.
 ```
 
-### Purpose
+</details>
 
-Review the proposed architecture and give the next implementer a testable
-plan without starting application development.
+The owner requested a reviewable architecture and acceptance plan before
+coding. **Inferred rationale** — separating requirements from proposals
+left the scope open for review.
 
-### Why I structured the prompt this way
+The initial plan covered private UUID filenames, session ownership, UTC
+expiry, shared deletion and durable notifications. Checked the JSON contract,
+container extensions and failure paths. The CLI image lacked MySQL, ZIP
+and the proposed qpdf tool. The next revision removed qpdf from scope.
 
-Inferred from the request. The product brief establishes the required
-behavior, then calls out design choices and failure cases for review.
-The requested handoff and review gate keep additional decisions visible
-before implementation begins.
+## 004 Use English throughout FileDrop
 
-### Expected result
-
-A locally committed English plan with separate requirements and proposals,
-schema, lifecycle, broker contract, infrastructure, milestones and test gates.
-
-### Actual result
-
-[PLAN.md](PLAN.md) maps eight requirement groups to milestones and acceptance
-checks. It proposes immediate access cutoff, resumable physical deletion,
-a transactional outbox and a producer with at-least-once delivery.
-The product defaults await review. No application or infrastructure code
-changed. No application tests ran because there is no scaffold.
-
-### How I verified the implementation
-
-Read the project instructions, existing plan and all five local skill
-guides. Reviewed the Compose and PHP image definitions, ran the PHP version
-and module checks in the container and checked the proposed design against
-the references linked in the plan. Reviewed the lifecycle against concurrent
-requests, process crashes and an unavailable broker. Parsed the JSON example,
-compared the logged prompt with the original and checked the Git diff.
-
-### Issues found and corrections
-
-The CLI image lacks pdo_mysql, zip and qpdf. Their installation and checks
-are planned for M1. The plan distinguishes expiry from physical cleanup and
-broker acceptance from email delivery. These remain design decisions pending
-implementation and tests.
-
-## 004 · 2026-12-22 · Use English throughout FileDrop
-
-### Prompt translated from Russian
+**Prompt translated from Russian**
 
 > For this project, you must do everything in English. Translate everything
 > you've done into English and write everything you do from now on in English.
 
-### Purpose
+The owner asked for English throughout the project. **Inferred rationale** —
+the rule needed to apply to earlier documentation too.
 
-Make existing and future project work consistent in English.
+A scan of tracked files and commit messages found the Russian quote in
+002. Its translation retains a reference to the original Git revision.
+The treatment of chat language was clarified next.
 
-### Why I structured the prompt this way
+## 005 Clarify the language of project files and chat
 
-Inferred from the request. The wording covers both existing material and
-future work.
-
-### Expected result
-
-All FileDrop content is available in English.
-
-### Actual result
-
-The tracked project files were already in English except for the quoted
-prompt in entry 002. That entry now includes an English translation and a
-reference to its original wording.
-
-### How I verified the implementation
-
-I checked the tracked files and commit messages for Cyrillic text and
-verified the original prompt in commit `dc64dda`.
-
-### Issues found and corrections
-
-The previous prompt log rule required verbatim quotations in every language.
-Entry 005 clarifies how to handle that conflict.
-
-## 005 · 2026-12-22 · Clarify the language of project files and chat
-
-### Prompt translated from Russian
+**Prompt translated from Russian**
 
 > All files and the project must be in English, but you can speak to me
 > in Russian.
 
-### Purpose
+The owner distinguished project language from chat language.
+**Inferred rationale** — future sessions needed the same distinction.
 
-Keep the project in English while allowing Russian in conversation.
-
-### Why I structured the prompt this way
-
-Inferred from the clarification. The user distinguished the language of
-the deliverables from the language of our conversation.
-
-### Expected result
-
-Project files remain in English across sessions. Chat may continue in Russian.
-
-### Actual result
-
-[AGENTS.md](AGENTS.md#language) now applies English to project content and
-commit messages. It allows Russian in chat and requires labeled translations
-of non-English prompts.
-
-### How I verified the implementation
-
-I checked the updated instructions and prompt entries, scanned the tracked
-files again for Cyrillic text and reviewed the Git diff.
-
-### Issues found and corrections
-
-The updated rule preserves English prompts verbatim and keeps the original
-wording of translated prompts in the conversation.
+Updated [AGENTS.md](AGENTS.md#language) and checked the diff and tracked
+text. Project content stays in English. Russian chat is allowed and
+translations are labeled.
 
 ## 006 Simplify the FileDrop plan
 
-2026-12-22
-
-### Original prompt
+<details>
+<summary>Original prompt</summary>
 
 ```text
 I've reviewed the proposed architecture. Overall, I like
@@ -588,50 +482,22 @@ on implementation.
 Don't start development yet.
 ```
 
-### Purpose
+</details>
 
-Focus the first release on a working document lifecycle and reliable
-deletion notifications. Keep the current work limited to documentation.
+The owner wanted a smaller plan while preserving reliable deletion and
+publishing. **Inferred rationale** — reviewing each subsystem made it
+possible to remove work without losing the core guarantees.
 
-### Why I structured the prompt this way
-
-Inferred from the request. Grouping changes by subsystem makes the scope
-cuts explicit while identifying the security and reliability guarantees
-that must survive them.
-
-### Expected result
-
-A shorter plan with practical acceptance checks, a separate UX milestone
-and a README explaining local verification and deferred production work.
-
-### Actual result
-
-[PLAN.md](PLAN.md) now uses one pending deletion marker, minute-based
-retries, a minimal outbox and standard sessions and timestamps. It puts
-the complete lifecycle before UX refinement and final acceptance.
-[README.md](README.md#planned-lifecycle-check) describes the planned local
-checks and remaining limitations. No implementation files changed.
-
-### How I verified the implementation
-
-Compared the revised documents with the eight requested adjustments,
-checked the sample JSON and internal links, and reviewed the Git diff.
-The walkthrough, application tests and broker checks remain unexecuted.
-This checkout still contains only the development workspace.
-
-### Issues found and corrections
-
-Removing deep PDF checks permits some malformed or active content. A crash
-during upload can leave an untracked object. Unconsumed requests can fill
-broker storage. These risks were explained before editing and documented
-in the README. The plan retains private downloads, bounded archive reads,
-upload compensation and durable retries.
+Checked all eight changes, document links and the sample message. The plan
+kept bounded ZIP and XML inspection, ordinary Laravel sessions, per-minute
+retries and stable event IDs. It added UX acceptance and documented the
+risks of partial uploads, limited format checks and queue growth. Runtime
+verification was still pending.
 
 ## 007 Implement the approved FileDrop plan
 
-2026-12-22
-
-### Original prompt
+<details>
+<summary>Original prompt</summary>
 
 ```text
 I've reviewed and approved the architecture and
@@ -668,122 +534,27 @@ testing results and any remaining issues.
 Do not push to GitHub yet.
 ```
 
-### Purpose
+</details>
 
-Build and verify the approved document lifecycle in sequence, with local
-commits and a reproducible handoff.
+Approval authorized implementation in milestone order. **Inferred rationale** —
+testing and committing each milestone made failures easier to isolate.
 
-### Why I structured the prompt this way
+| Stage | Implementation and verification |
+| --- | --- |
+| M1 | Started Laravel and the Docker services. One-off setup solved credential bootstrapping. The first isolated MySQL test passed. |
+| M2 | Added private uploads and scoped lists. Fixed DOCX fixture compression and verified both formats at exactly 10 MiB. All 27 tests passed. |
+| M3 | Added download, rename, shared deletion and outbox writes. Corrected a query scope call. All 35 tests passed. |
+| M4 | Enabled sockets for php-amqplib. Checked negative acknowledgements, returns, timeouts and recovery with the broker stopped. Passed 39 tests plus one real broker test. |
+| M5 | Fixed Blade rendering and checked keyboard use, progress, session loss and cross-page expiry in Chromium. Passed 39 tests. |
+| M6 | Repeated clean startup and the local walkthrough. Removed a duplicate response header and fixed scheduler logging. Passed 42 tests plus one integration test. |
 
-Inferred from the request. Each milestone provides a checkpoint for review
-and testing. The priorities put working behavior and failure recovery first
-and reserve separate approval for publication.
-
-### Expected result
-
-A running local stack, verified application and browser flows, current
-documentation, local milestone commits and a report of outstanding risks.
-
-### Actual result and verification
-
-- M1 scaffolded Laravel 13.48.0 on PHP 8.4.29. The locked npm install,
-  Compose validation, PHP platform checks, migrations, Apache and broker
-  Management HTTP checks passed. Both the focused EnvironmentTest and
-  `docker compose run --rm php php artisan test` passed (1 test, 5 assertions).
-  The scheduler read a private test file written by the web service.
-
-### Issues found and corrections
-
-- Compose resolves environment variables before creating a new checkout's
-  `.env`. A one-off settings step now supplies generated passwords through
-  separate database and broker volumes. Repeated CLI startup was also
-  reinstalling dependencies, so setup checks the Composer manifests before
-  reinstalling. The project keeps its original instructions and prompt log
-  instead of the skeleton's documentation.
-
-### M2 result, verification and corrections
-
-Migrated the document and outbox tables. Added asynchronous private uploads
-and session-scoped listing. Ran UploadTest, then the full Docker suite
-(27 tests, 153 assertions), Pint and a Chromium smoke check of both pages.
-The first boundary test exposed compressed padding in the DOCX fixture.
-Writing a new uncompressed member produced exactly 10,485,760 bytes.
-The database and stored bytes matched for both formats.
-
-### M3 result, verification and corrections
-
-Added private downloads, stem editing, manual and scheduled deletion,
-retryable claims and transactional outbox writes. Verified all six routes,
-the minute schedule, Pint, LifecycleTest and the full Docker suite
-(35 tests, 268 assertions). The first run exposed an invalid static call
-to a protected Eloquent scope. Calling it on the query builder fixed the
-shared lookup. Corrected test expectations for associative key order and
-a second visible file with the same name.
-
-### M4 result, verification and corrections
-
-Installed php-amqplib 3.8.0, scheduled an independent publisher and
-tested nack, mandatory return followed by ack, timeout and missing ack.
-Composer initially rejected the image without sockets. Rebuilt with the
-extension and verified it. The full suite passed (39 tests, 328 assertions).
-The separate RabbitMQ test passed (1 test, 27 assertions) and removed its
-temporary vhost. In Chromium, the first test driver tried to read an upload
-body after navigation. Verified status before navigation instead and used
-that disposable upload for the expiry check. With the broker stopped, a
-second upload, rename, byte-for-byte download and manual deletion succeeded.
-Publication failed and retained both rows. After restart the publisher sent
-both, emptied the outbox and preserved the original IDs, recipient and
-delivery mode 2. Management API inspection with requeue verified both again
-after another restart.
-
-### M5 result, verification and corrections
-
-Added responsive Blade views, transfer progress, validation feedback,
-keyboard-accessible dialogs, countdowns and all-page expiry refresh.
-A Blade syntax failure came from inline size directives. Splitting those
-directives fixed rendering. The browser test now focuses the upload tab
-before triggering the file chooser. At 1280 and 360 px Chromium verified
-drag and drop or keyboard selection, duplicate-submit protection, errors,
-rename, matching download bytes, cancellation, deletion and isolation.
-A throttled 10 MiB upload showed progress from 1% through 100% before
-validation. Apache returned 413 for a 13 MiB request. Session loss produced
-419. In a disposable container a second-page expiry refreshed the first
-page from 21 to 20 files and from 7,266 to 6,920 bytes. Focused tests
-passed (34 tests) and the full Docker suite passed (39 tests, 331 assertions).
-
-### M6 result, verification and corrections
-
-Started a fresh Git export without vendor or local settings under separate
-Compose names and ports, then removed that disposable stack. Tested the
-README flow against the main local stack. A targeted MySQL update affected
-one row. My Files and both download checks reflected the cutoff before
-cleanup. The next minute tick removed the expired object and its metadata.
-Authenticated to RabbitMQ Management and verified both document IDs using
-requeue mode. Chromium reported an unload policy message in the broker's
-bundled jQuery. Login and message inspection both worked. The three
-documented loopback URLs opened in Playwright.
-
-The HTTP check found duplicate nosniff headers. Apache now replaces the
-application header and the repeated download had one nosniff value and
-identical bytes. Scheduler error logs use the daily channel because
-background commands redirect standard error. Added HTTPS cookie and
-rate-limit regression checks. An in-memory expanded ZIP fixture exceeded
-the PHP test process budget. A sparse temporary file exercises the same
-limit with bounded test memory. Test configuration fixes the disk to local.
-
-Ran Compose validation and rebuild, focused tests (30 passed), the full
-Docker suite (42 tests, 465 assertions) and the separate real RabbitMQ suite
-(1 test, 27 assertions). Composer validation, platform checks, both package
-audits, Pint on 40 files, node --check and Git diff checks passed.
-Seven requeued test messages remain for local inspection. No application
-documents or pending events remain. The stack is running. No push or
-production deployment was performed.
+The [milestone record](PLAN.md#verification-record) includes assertion
+counts and the limits of these checks.
 
 ## 008 Refine the FileDrop frontend
 
-2026-12-22
-
-### Original prompt
+<details>
+<summary>Original prompt</summary>
 
 ```text
 Let's refine the frontend and user experience.
@@ -840,68 +611,22 @@ for the README.
 Commit the verified frontend improvements.
 ```
 
-### Purpose
+</details>
 
-Make uploading and managing documents easy on both desktop and mobile
-while keeping the current stack, endpoints and session rules.
+The owner wanted two clear user journeys with the existing backend.
+**Inferred rationale** — specifying the phone width and asking for real
+screenshots made the result easy to review.
 
-### Why I structured the prompt this way
-
-Inferred from the request. Specifying two journeys and a phone width gives
-the review concrete acceptance criteria. Real screenshots make the results
-visible to someone reading the repository before running the application.
-
-### Expected result
-
-A focused upload flow and a responsive file list with clear feedback,
-keyboard and touch controls, verified screenshots and a local commit.
-
-### Actual result and verification
-
-Updated both Blade pages, the shared styles and jQuery interactions. Added
-local SVGs and the Inter variable font with its license. Kept the API, upload
-limits, storage and session rules unchanged. Four unedited Chromium captures
-in [the README](README.md#screenshots) show Upload and My Files. The file
-list uses test uploads with staggered timestamps in the isolated test database.
-
-- Ran `docker compose config --quiet` and `docker compose up -d --build`.
-  Verified the local font, Bootstrap and jQuery assets in the rebuilt app.
-- Ran `docker compose run --rm php php artisan test --filter='EnvironmentTest|LifecycleTest|UploadTest'`
-  (39 tests, 416 assertions). The added feature test checks escaped file
-  names in the document list and each action's accessible name.
-- Used Playwright with Chromium in a disposable Docker container at 1360 × 820
-  and 390 × 844. Checked drag and drop, keyboard and touch selection, changing
-  the file, local and server errors, duplicate submission, session isolation,
-  rename, byte-for-byte downloads, cancellation and confirmed deletion.
-  A throttled 10 MiB transfer reported 1% through 100% before validation.
-  Clearing cookies during upload produced the expected session error.
-- Tested long names from 320 to 1440 px. No horizontal scrolling appeared.
-  Verified pagination with 21 files. When a file on page two expired, the
-  draft rename stayed intact. Closing the dialog refreshed the count to 20
-  and the total size from 7,266 to 6,920 bytes.
-- Ran `docker compose run --rm php php artisan test` (43 tests, 476 assertions)
-  and `docker compose run --rm php php artisan test tests/Integration`
-  (1 test, 27 assertions). Both passed. Pint passed on LifecycleTest.php.
-  In Node 22 on Docker, `node --check public/app.js` passed and `npm audit`
-  reported no vulnerabilities.
-
-### Issues found and corrections
-
-The initial browser run timed out during heavy Docker CPU contention.
-The focused suite completed and the separate browser run passed. Adjusted
-wrapping for the session notice, made the time left explicit on mobile and
-kept control targets at least 44 px tall. An axe check caught a low-contrast
-transition between picker states. Removed that transition and hid the empty
-selection heading until a file is chosen. The repeated axe WCAG A/AA and
-best-practice checks found no violations in the tested journeys. Mobile
-verification used touch emulation in Chromium. Physical devices, other
-browser engines and screen readers were not tested.
+Verified upload, rename, download, delete and session isolation in Chromium
+at 1360 and 390 px. Fixed contrast and an empty heading found by axe. A
+rename draft survived expiry on another page. Captured the four
+[screenshots](README.md#screenshots). Passed 43 tests and one integration
+test. Mobile checks used emulation.
 
 ## 009 Independent FileDrop review
 
-2026-12-22
-
-### Original prompt
+<details>
+<summary>Original prompt</summary>
 
 ```text
 Act as an independent senior Laravel engineer and
@@ -954,41 +679,22 @@ Clearly distinguish verified results from untested
 scenarios.
 ```
 
-### Purpose and rationale
+</details>
 
-Review the implementation against the approved plan. Inferred rationale
-— running the real stack and separating the review from fixes preserves
-the evidence for each finding and tests assumptions behind earlier results.
+The first review called for a release decision without application edits.
+**Inferred rationale** — independent reproduction would test assumptions
+behind the earlier acceptance results.
 
-### Expected result
-
-A release decision, requirements checklist, confirmed defects with fixes,
-optional improvements and explicit limits on what was verified.
-
-### Actual result and verification
-
-The [review report](docs/QA_REVIEW.md) records the source locations, exact
-test commands, browser journeys and controlled failure cases. A clean export
-of `fc63467` started twice on Docker Desktop. PHPUnit passed 43 default tests
-and one additional broker integration test. Chromium, MySQL and RabbitMQ
-confirmed ordinary deletion, isolation and recovery after a broker outage.
-The disposable project, volumes, image tag and temporary export were removed.
-
-### Issues found and corrections
-
-Release remains on hold. Interrupted scheduled tasks left persistent locks.
-Other findings cover Linux permissions, list consistency, DOCX validation,
-renaming and download errors. Concurrent publishers sent copies with stable
-event IDs. No application fixes were made during this review. A separate
-uncommitted `pull_policy` edit appeared after the clean export. Compose
-rejected `never3` in the working copy. The edit was left untouched and
-excluded from the review commit.
+A clean export of `fc63467` passed 43 tests and one integration test. The
+review still put release on hold. Interrupted jobs retained locks for
+almost a day. It also found Linux permission errors, inconsistent totals,
+DOCX and rename validation gaps, lost download guidance and duplicate
+publication. The invalid working-copy pull policy was kept separate.
 
 ## 010 Resolve the FileDrop review findings
 
-2026-12-22
-
-### Original prompt
+<details>
+<summary>Original prompt</summary>
 
 ```text
 I've reviewed QA_REVIEW.md.
@@ -1062,54 +768,22 @@ verification results and remaining limitations.
 Do not push to GitHub yet.
 ```
 
-### Purpose and rationale
+</details>
 
-Resolve the confirmed release issues while retaining the existing
-architecture. Inferred rationale — naming the findings and requiring
-real restart and concurrency tests keeps the scope focused and makes
-the results comparable with the initial review.
+The owner requested focused corrections and repeatable recovery checks.
+**Inferred rationale** — the original failure scenarios gave each fix a
+concrete acceptance test.
 
-### Expected result
-
-Bounded scheduler recovery, non-root Linux workers, consistent totals,
-stricter validation, useful download errors and serialized publishers.
-Preserve history, add regression coverage and keep commits local.
-
-### Actual result and verification
-
-The [resolution record](docs/QA_REVIEW.md#resolution-status) maps R1–R6
-and publisher contention to their individual commits. Restoring `never`
-matched the tracked Compose file. No unrelated changes were present.
-The clean export of `a7548b1` started with `docker compose up -d --build`
-using isolated ports, image name and volumes on Docker Desktop. The Linux
-checkout volume was owned by UID 1000 with mode 0755. Apache and the
-scheduler ran as UID 1000. The Docker permissions regression passed.
-
-Five tests reproduced the original list, validation and download failures.
-After the fixes the full suite passed 47 tests with 514 assertions and
-the separate integration run passed 1 test with 27 assertions. Pint,
-Composer validation and platform checks passed. Chromium confirmed upload,
-rename and download behavior, including the HTML 503 recovery link.
-Interrupted jobs resumed without clearing locks. Real RabbitMQ checks
-found one copy of each of six events across restart, contention and outage
-scenarios. This observation does not guarantee exactly-once delivery.
-
-### Issues found and corrections
-
-The first entrypoint revision prevented Apache from reopening its log
-pipes after dropping privileges. Adjusted pipe ownership before starting
-Apache and verified HTTP 200 on both mount types. Refreshing a temporary
-copy during the first setup invalidated the MySQL initialization script's
-bind mount. Recreated only the disposable database and repeated startup
-from a clean export with stable mounts. Corrected the fixture formatting
-flagged by Pint. The review retains the remaining testing limits, including
-native Linux host coverage and uncertain broker acknowledgements.
+Restored the Compose policy and verified [R1–R6 and publisher
+serialization](docs/QA_REVIEW.md#resolution-status). Corrected Apache log
+pipe ownership after dropping privileges. UID 1000 startup, scheduler
+recovery and overlapping publishers passed. Six distinct events arrived
+across the broker checks. Passed 47 tests and one integration test.
 
 ## 011 Independently verify release readiness
 
-2026-12-22
-
-### Original prompt
+<details>
+<summary>Original prompt</summary>
 
 ```text
 Review QA_REVIEW.md and the recent Git commits
@@ -1138,63 +812,115 @@ a final verification summary.
 Do not modify application code or push to GitHub.
 ```
 
-### Purpose and rationale
+</details>
 
-Check the fixes in the committed release candidate against the original
-scope. Inferred rationale — restarting processes and checking actual AMQP
-messages can expose problems that isolated tests with a simulated clock
-or broker cannot detect.
+The goal was a second release decision against the original scope.
+**Inferred rationale** — comparing revisions helps distinguish a meaningful
+regression test from one that always passes.
 
-### Expected result
+Seven cases failed with the original code and passed on `5c4ded9`. The
+Docker permissions check passed separately. Restarting the blocked scheduler
+left both jobs able to resume without clearing locks. Across two clean stacks,
+11 deletions produced 11 distinct messages and both outboxes drained.
+The full suite passed 47 tests with 514 assertions, plus one integration
+test with 27 assertions. The [verification record](PLAN.md#independent-review-and-open-work)
+covers the local release decision.
 
-An independent release decision with regression evidence for R1–R6,
-publisher contention and the document lifecycle. Keep application code
-unchanged and keep the result local.
+## 012 Prepare the local release
 
-### Actual result and verification
+<details>
+<summary>Original prompt</summary>
 
-No blocker found for the local Compose release at `5c4ded9`. Reviewed
-the changes from `fc63467` and used two disposable Compose projects with
-separate ports, databases, storage and brokers. Seven regression cases
-failed against read-only mounts of the original application, routes and
-views. The same cases passed on the candidate with 72 assertions. R2
-used the separate Docker permissions script and full startup checks.
+```text
+I've reviewed the findings.
 
-- Ran `docker compose config --quiet` and `docker compose up -d --build`.
-  Verified UID 33 on the Desktop bind mount and UID 1000 on a Linux volume
-  with mode 0755. With RabbitMQ stopped, rebuilding and recreating web and
-  scheduler preserved the settings and document checksums, session and row.
-- Ran `docker compose run --rm php php artisan test` (47 tests, 514
-  assertions) and the separate `php artisan test tests/Integration`
-  command in the same service (1 test, 27 assertions). Composer validation,
-  platform checks, Pint (43 files), JS syntax and both dependency audits
-  passed. The focused runs overlap the default suite.
-- Restarted scheduler while both MySQL reads were blocked. Three locks
-  had 55 seconds left before restart. The 14:52 UTC tick skipped both
-  tasks. At 14:53 both resumed without intervention. The original manual
-  ID reached RabbitMQ, cleanup removed the expired bytes and row, and
-  the new expiry ID arrived at 14:54. A separate blocked cleanup started
-  at 14:52:28 and its process and lock were gone by 14:53:15 while the
-  table was still locked.
-- Stopped RabbitMQ during both deletion paths. Both outbox rows survived
-  failed publication. Two direct commands skipped a scheduled publisher.
-  A second direct command also skipped an active direct publisher.
-  With a 41-second row lock, the publisher finished one send and the next
-  pass drained the remaining row. Verified IDs, routing, JSON fields,
-  configured recipient, timestamps and persistent delivery via AMQP.
-  The first two messages also survived broker restart.
-- Compared both 10 MiB downloads byte for byte over HTTP and rejected
-  a PDF one byte over. Chromium at 1360 and 390 px exercised upload,
-  rename, download, cancel and delete. Also checked session isolation,
-  invalid DOCX namespace, Unicode rename cases, private HTML 503 with
-  a return link and automatic refresh at an accelerated deadline.
-  The server denied access before the next physical cleanup.
+Validate each issue against the actual implementation
+and fix confirmed defects, security problems and missing
+requirements.
 
-### Issues found and corrections
+Keep changes focused and avoid unnecessary refactoring.
 
-The default Buildx activity directory was read-only. The README workaround
-using a temporary `BUILDX_CONFIG` worked. No application changes were
-needed. The Linux volume ran on Docker Desktop. The checks did not cover
-a separate native Linux host, a full day of elapsed time or production.
-At-least-once delivery permits retries after interrupted sends. The
-notification contract ends at RabbitMQ.
+Add regression tests where appropriate and rerun
+the complete test suite after corrections.
+
+Prepare the project for release.
+
+## README.md
+
+Create concise, professional English documentation
+including:
+
+- Project overview and screenshots.
+- Technology stack.
+- Architecture and important technical decisions.
+- Docker installation and startup instructions.
+- Environment configuration.
+- Application and RabbitMQ Management URLs.
+- Instructions for inspecting RabbitMQ messages.
+- How to test expiration without waiting 24 hours.
+- Automated testing commands.
+- Known limitations.
+
+Verify that all documented commands actually work.
+
+## AI_PROMPTS.md
+
+Finalize the AI-assisted development history using
+the actual prompts and implementation results.
+
+Explain my planning-first approach, architectural
+decisions, model selection, use of agent skills
+and independent verification.
+
+Preserve original prompts verbatim and use collapsible
+Markdown sections for lengthy prompts.
+
+Keep the explanations concise and natural.
+
+Do not invent prompts, decisions, issues, model usage
+or verification results.
+
+## Final verification
+
+Review Git status and tracked files.
+
+Ensure no credentials, uploaded documents, runtime
+data, dependency directories or unrelated development
+artifacts are committed.
+
+Verify the application from a clean project copy
+using the documented startup instructions.
+
+Update PLAN.md and create the final logical Git commits.
+
+Provide a concise release report covering completed
+requirements, test results, remaining limitations
+and repository status.
+
+Do not push to GitHub until I approve publication.
+```
+
+</details>
+
+The owner requested a release candidate with tested instructions and a
+factual record of the work. **Inferred rationale** — a clean copy checks
+whether someone can reproduce the result using only the tracked files.
+
+The earlier R1–R6 and publisher fixes were still present. Two related tests
+failed before correction. An upload with only dots and Unicode separators
+in its stem returned 201. A download from an unconfigured disk returned 500.
+Commits `844d6b8` and `badce0a` corrected those responses to 422 and 503.
+The two tests passed with 13 assertions. Chromium confirmed both outcomes.
+
+The [README](README.md) now covers the architecture, startup, configuration,
+expiration and message inspection. A fresh export with isolated Docker
+names and ports passed both documented suites (49 tests, 527 assertions
+and 1 integration test, 27 assertions) and the UID 1000 permissions check.
+The MySQL update affected one test file. Its download returned 404 before
+cleanup. The management API returned both deletion reasons and the same
+two IDs on repeated reads with requeue enabled.
+
+Checked the tracked file list, ignore rules and credential patterns. No
+local secrets or uploaded files were found in the tracked tree. Compared
+the earlier prompt blocks with the pre-release log and kept the existing
+translations. Publication remains subject to separate approval.
