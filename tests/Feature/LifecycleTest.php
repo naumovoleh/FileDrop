@@ -122,6 +122,18 @@ final class LifecycleTest extends TestCase
         $this->assertFinalized('expired');
     }
 
+    public function test_download_from_an_unconfigured_disk_shows_recovery_guidance(): void
+    {
+        $this->document->disk = 'unavailable';
+        $this->document->save();
+
+        $this->get($this->url.'/download')->assertStatus(503)
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertSee('Try again later')->assertSee('href="/my-files"', false);
+        $this->getJson($this->url.'/download')->assertStatus(503)
+            ->assertJsonPath('message', 'File unavailable. Try again later.');
+    }
+
     public function test_removing_a_missing_file_and_repeating_delete_emits_one_event(): void
     {
         Storage::disk('local')->delete($this->document->path());

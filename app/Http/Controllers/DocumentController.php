@@ -15,6 +15,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use InvalidArgumentException;
 use League\Flysystem\FilesystemException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -52,7 +53,7 @@ final class DocumentController extends Controller
         $document = Document::findVisible($id, $request->session()->get('owner_id'));
         try {
             $stream = Storage::disk($document->disk)->readStream($document->path());
-        } catch (FilesystemException) {
+        } catch (FilesystemException|InvalidArgumentException) {
             $stream = null;
         }
         if (! is_resource($stream)) {
