@@ -21,4 +21,6 @@ COPY docker/php/apache.conf /etc/apache2/sites-available/000-default.conf
 COPY docker/php/filedrop.ini /usr/local/etc/php/conf.d/
 WORKDIR /workspace
 ENV COMPOSER_HOME=/tmp/composer
-USER www-data
+COPY --chmod=755 docker/php/entrypoint.sh /usr/local/bin/filedrop-entrypoint
+ENTRYPOINT ["filedrop-entrypoint"]
+CMD ["apache2-foreground"]

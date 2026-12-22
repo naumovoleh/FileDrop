@@ -34,6 +34,12 @@ Open [FileDrop](http://127.0.0.1:8080/) and
 longer to start. Use `RABBITMQ_USER` and `RABBITMQ_PASSWORD` from the generated
 local `.env`. The app vhost is `filedrop`. MySQL and AMQP have no host ports.
 
+On Linux use a checkout owned by your regular user. The image entrypoint
+uses root briefly to match `www-data` to the checkout UID and prepare Docker
+volumes. It drops privileges before running Composer, Artisan or Apache.
+Use `docker compose exec --user www-data php` for commands in the running
+container because Docker exec bypasses the entrypoint.
+
 The one-off `settings` container creates missing local settings, generates
 random database and broker passwords and installs locked PHP dependencies.
 The one-off `init` container waits for MySQL, generates a missing app key,
@@ -83,6 +89,15 @@ to exercise both deletion paths against a temporary vhost. The test simulates
 an unavailable port, restores the AMQP endpoint, checks message persistence
 settings and reads back both requests. It deletes its own vhost on exit.
 
+To check Linux permissions after building the image, run the regression
+check with an empty UID 1000 workspace and disposable volumes.
+
+```sh
+docker run --rm -i --tmpfs /workspace:uid=1000,gid=1000,mode=0755 \
+  -v /workspace/storage/app/private -v /run/filedrop -v /run/broker \
+  filedrop-php:dev sh -s < tests/Docker/permissions.sh
+```
+
 ## Local lifecycle check
 
 Use disposable local data only. Change `DELETION_NOTIFICATION_EMAIL` in
@@ -113,7 +128,7 @@ outage leaves requests in MySQL until RabbitMQ confirms them.
    SELECT COUNT(*) FROM documents WHERE id = '<test-document-uuid>';
    ```
 
-4. In another terminal, run `docker compose exec php php artisan notifications:publish`
+4. In another terminal, run `docker compose exec --user www-data php php artisan notifications:publish`
    to publish pending requests immediately. If the scheduler has already
    published, there may be nothing left to send. Open [RabbitMQ Management](http://127.0.0.1:15672)
    using the local management credentials. Open the
@@ -124,7 +139,7 @@ outage leaves requests in MySQL until RabbitMQ confirms them.
    configured recipient and reasons `manual` and `expired`. No email is sent.
 
 For a faster check of the cleanup logic, run
-`docker compose exec php php artisan documents:cleanup` after step 2 and
+`docker compose exec --user www-data php php artisan documents:cleanup` after step 2 and
 then publish. This skips the wait and does not verify scheduler execution.
 
 ## Local acceptance results
