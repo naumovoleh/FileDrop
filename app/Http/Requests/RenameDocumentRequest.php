@@ -21,7 +21,7 @@ final class RenameDocumentRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         if (is_string($this->input('display_name'))) {
-            $this->merge(['display_name' => trim($this->input('display_name'), ' ')]);
+            $this->merge(['display_name' => preg_replace('/^\p{Z}+|\p{Z}+$/uD', '', $this->input('display_name'))]);
         }
     }
 

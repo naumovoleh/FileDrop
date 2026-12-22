@@ -54,7 +54,7 @@ final class LifecycleTest extends TestCase
     {
         $old = $this->document->getAttributes();
         $this->patchJson($this->url, [
-            'display_name' => '  Budget & costs  ', 'extension' => 'docx', 'expires_at' => '2099-12-31',
+            'display_name' => " \u{00a0}Budget & costs\u{3000} ", 'extension' => 'docx', 'expires_at' => '2099-12-31',
         ])->assertNoContent();
         $old['display_name'] = 'Budget & costs';
         $this->assertSame($old, $this->document->refresh()->getAttributes());
@@ -68,7 +68,7 @@ final class LifecycleTest extends TestCase
 
     public function test_invalid_renames_do_not_touch_metadata(): void
     {
-        foreach ([' ', 'x.pdf', 'a.exe', 'other.docx', '../file', 'a\\b', "bad\n", str_repeat('x', 151)] as $stem) {
+        foreach ([' ', "\u{00a0}\u{2003}", "x.pdf\u{00a0}", 'x.pdf', 'a.exe', 'other.docx', '../file', 'a\\b', "bad\n", str_repeat('x', 151)] as $stem) {
             $this->patchJson($this->url, ['display_name' => $stem])->assertUnprocessable();
         }
         $this->assertSame('first', $this->document->refresh()->display_name);
