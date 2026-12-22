@@ -118,10 +118,12 @@ blocked. No Laravel application was created and no changes were pushed.
 
 ## 002 · 2026-12-22 · Complete the local skill installation
 
-### Original prompt
+### Prompt translated from Russian
+
+The original wording is preserved in `dc64dda:AI_PROMPTS.md`, line 124.
 
 ```text
-я выдал доступ
+I've granted access.
 ```
 
 ### Purpose
@@ -398,3 +400,75 @@ The CLI image lacks pdo_mysql, zip and qpdf. Their installation and checks
 are planned for M1. The plan distinguishes expiry from physical cleanup and
 broker acceptance from email delivery. These remain design decisions pending
 implementation and tests.
+
+## 004 · 2026-12-22 · Use English throughout FileDrop
+
+### Prompt translated from Russian
+
+> For this project, you must do everything in English. Translate everything
+> you've done into English and write everything you do from now on in English.
+
+### Purpose
+
+Make existing and future project work consistent in English.
+
+### Why I structured the prompt this way
+
+Inferred from the request. The wording covers both existing material and
+future work.
+
+### Expected result
+
+All FileDrop content is available in English.
+
+### Actual result
+
+The tracked project files were already in English except for the quoted
+prompt in entry 002. That entry now includes an English translation and a
+reference to its original wording.
+
+### How I verified the implementation
+
+I checked the tracked files and commit messages for Cyrillic text and
+verified the original prompt in commit `dc64dda`.
+
+### Issues found and corrections
+
+The previous prompt log rule required verbatim quotations in every language.
+Entry 005 clarifies how to handle that conflict.
+
+## 005 · 2026-12-22 · Clarify the language of project files and chat
+
+### Prompt translated from Russian
+
+> All files and the project must be in English, but you can speak to me
+> in Russian.
+
+### Purpose
+
+Keep the project in English while allowing Russian in conversation.
+
+### Why I structured the prompt this way
+
+Inferred from the clarification. The user distinguished the language of
+the deliverables from the language of our conversation.
+
+### Expected result
+
+Project files remain in English across sessions. Chat may continue in Russian.
+
+### Actual result
+
+[AGENTS.md](AGENTS.md#language) now applies English to project content and
+commit messages. It allows Russian in chat and requires labeled translations
+of non-English prompts.
+
+### How I verified the implementation
+
+I checked the updated instructions and prompt entries, scanned the tracked
+files again for Cyrillic text and reviewed the Git diff.
+
+### Issues found and corrections
+
+The updated rule preserves English prompts verbatim and keeps the original
+wording of translated prompts in the conversation.

@@ -54,16 +54,23 @@ Keep `.agents/skills/` ignored. Never force-add it or substitute global skills.
 - Report the commands run, observed results and any checks still blocked.
   Distinguish environment checks from application tests.
 
+## Language
+
+- Use English for all project files and content, including documentation,
+  code, comments, UI text, error messages, tests and commit messages.
+- Chat replies and progress updates may be in Russian.
+- In the prompt log, preserve English prompts verbatim. For other languages,
+  record a faithful English translation and label it with the source language.
+  Keep the original wording in the conversation.
+
 ## Documentation and Git
 
-- Write documentation, code comments and commit messages in English.
-  Preserve original prompts verbatim in their original language.
 - Keep [README.md](README.md) current with tested setup commands and
   [PLAN.md](PLAN.md) current with completed, blocked and planned work.
 - Append each significant user prompt to [AI_PROMPTS.md](AI_PROMPTS.md)
-  in order. Include the original prompt, purpose, why it was structured that
-  way, expected result, actual result, how the implementation was verified,
-  and issues found and corrections. Label inferred rationale. Record only
+  in order. Include the prompt following the language rules above, its purpose,
+  why it was structured that way, expected and actual results, verification
+  steps, issues found and corrections. Label inferred rationale. Record only
   observed outcomes and identify unverified work. Preserve prior entries.
 - Work on `main`. Inspect the worktree and index before editing or committing.
   Preserve unrelated changes, stage only intended files and review the diff.
