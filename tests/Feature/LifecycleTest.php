@@ -74,6 +74,22 @@ final class LifecycleTest extends TestCase
         $this->assertSame('first', $this->document->refresh()->display_name);
     }
 
+    public function test_file_actions_identify_the_document_and_escape_its_name(): void
+    {
+        $stem = 'Notes "A" & <draft>';
+        $this->patchJson($this->url, ['display_name' => $stem])->assertNoContent();
+
+        $page = $this->get('/my-files')->assertOk()
+            ->assertSeeText($stem.'.pdf')
+            ->assertSee('data-name="'.e($stem).'"', false)
+            ->assertDontSee('<draft>', false)
+            ->assertSee('datetime="'.$this->document->expires_at->toIso8601ZuluString().'"', false);
+
+        foreach (['Download', 'Rename', 'Delete'] as $action) {
+            $page->assertSee('aria-label="'.$action.' '.e($stem).'.pdf"', false);
+        }
+    }
+
     public function test_foreign_lost_and_unknown_sessions_get_identical_denials(): void
     {
         $this->withSession(['owner_id' => (string) Str::uuid()]);

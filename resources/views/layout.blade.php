@@ -6,6 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title') · FileDrop</title>
     <link rel="icon" href="/mark.svg">
+    <link rel="preload" href="/build/inter.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/build/bootstrap.min.css">
     <link rel="stylesheet" href="/app.css">
     <script defer src="/build/jquery.min.js"></script>
@@ -14,17 +15,21 @@
 <body>
 <header>
     <nav class="wrap d-flex align-items-center" aria-label="Main">
-        <a class="brand me-auto" href="/"><img src="/mark.svg" width="32" height="32" alt="">FileDrop</a>
-        <a href="/" @if(request()->routeIs('upload')) aria-current="page" @endif>Upload</a>
-        <a href="/my-files" @if(request()->routeIs('documents.index')) aria-current="page" @endif>My Files</a>
+        <a class="brand me-auto" href="/"><img src="/mark.svg" width="38" height="38" alt="">FileDrop</a>
+        <a href="/" @if(request()->routeIs('upload')) aria-current="page" @endif>
+            <x-icon name="upload"/> Upload
+        </a>
+        <a href="/my-files" @if(request()->routeIs('documents.index')) aria-current="page" @endif>
+            <x-icon name="folder"/> My Files
+        </a>
     </nav>
 </header>
 <main class="wrap">
     <noscript>Enable JavaScript to upload and manage documents.</noscript>
     @yield('content')
-    <aside class="session-note d-flex align-items-start gap-2">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
-        <span>Only this browser session can access your files. If you lose the session, you can’t recover them.</span>
+    <aside class="session-note text-center">
+        <x-icon name="lock"/> Files are private to this browser session.
+        <span>When it ends, you lose access.</span>
     </aside>
 </main>
 </body>

@@ -778,3 +778,121 @@ audits, Pint on 40 files, node --check and Git diff checks passed.
 Seven requeued test messages remain for local inspection. No application
 documents or pending events remain. The stack is running. No push or
 production deployment was performed.
+
+## 008 Refine the FileDrop frontend
+
+2026-12-22
+
+### Original prompt
+
+```text
+Let's refine the frontend and user experience.
+
+I want FileDrop to feel like a polished, modern
+SaaS product that is simple and intuitive to use.
+
+Keep the existing Bootstrap 5, Blade and jQuery stack.
+
+Design direction:
+
+- Clean, minimalist interface.
+- Modern sans-serif typography.
+- Generous whitespace.
+- Centered content with comfortable side margins.
+- Clear visual hierarchy.
+- Subtle borders and rounded corners.
+- Consistent spacing and a restrained color palette.
+
+Avoid generic admin dashboard layouts, excessive cards,
+gradients and unnecessary decorative elements.
+
+Focus on two primary user journeys.
+
+Upload:
+
+Make the upload area the main visual focus.
+Include drag and drop, file selection, supported formats,
+real upload progress, clear validation feedback and
+visible information about the 24-hour retention policy.
+
+My Files:
+
+Create a clean document list with file type indicators,
+file size, remaining storage time, download, rename
+and delete actions.
+
+Include useful empty states and confirmation dialogs.
+
+Clearly communicate that documents are associated
+with the current browser session.
+
+Review the running application in a real browser
+on desktop and mobile, including 390px width.
+
+Test the complete user journey and fix any visual,
+accessibility or usability issues.
+
+Preserve existing backend functionality.
+
+Capture clean desktop and mobile screenshots
+for the README.
+
+Commit the verified frontend improvements.
+```
+
+### Purpose
+
+Make uploading and managing documents easy on both desktop and mobile
+while keeping the current stack, endpoints and session rules.
+
+### Why I structured the prompt this way
+
+Inferred from the request. Specifying two journeys and a phone width gives
+the review concrete acceptance criteria. Real screenshots make the results
+visible to someone reading the repository before running the application.
+
+### Expected result
+
+A focused upload flow and a responsive file list with clear feedback,
+keyboard and touch controls, verified screenshots and a local commit.
+
+### Actual result and verification
+
+Updated both Blade pages, the shared styles and jQuery interactions. Added
+local SVGs and the Inter variable font with its license. Kept the API, upload
+limits, storage and session rules unchanged. Four unedited Chromium captures
+in [the README](README.md#screenshots) show Upload and My Files. The file
+list uses test uploads with staggered timestamps in the isolated test database.
+
+- Ran `docker compose config --quiet` and `docker compose up -d --build`.
+  Verified the local font, Bootstrap and jQuery assets in the rebuilt app.
+- Ran `docker compose run --rm php php artisan test --filter='EnvironmentTest|LifecycleTest|UploadTest'`
+  (39 tests, 416 assertions). The added feature test checks escaped file
+  names in the document list and each action's accessible name.
+- Used Playwright with Chromium in a disposable Docker container at 1360 × 820
+  and 390 × 844. Checked drag and drop, keyboard and touch selection, changing
+  the file, local and server errors, duplicate submission, session isolation,
+  rename, byte-for-byte downloads, cancellation and confirmed deletion.
+  A throttled 10 MiB transfer reported 1% through 100% before validation.
+  Clearing cookies during upload produced the expected session error.
+- Tested long names from 320 to 1440 px. No horizontal scrolling appeared.
+  Verified pagination with 21 files. When a file on page two expired, the
+  draft rename stayed intact. Closing the dialog refreshed the count to 20
+  and the total size from 7,266 to 6,920 bytes.
+- Ran `docker compose run --rm php php artisan test` (43 tests, 476 assertions)
+  and `docker compose run --rm php php artisan test tests/Integration`
+  (1 test, 27 assertions). Both passed. Pint passed on LifecycleTest.php.
+  In Node 22 on Docker, `node --check public/app.js` passed and `npm audit`
+  reported no vulnerabilities.
+
+### Issues found and corrections
+
+The initial browser run timed out during heavy Docker CPU contention.
+The focused suite completed and the separate browser run passed. Adjusted
+wrapping for the session notice, made the time left explicit on mobile and
+kept control targets at least 44 px tall. An axe check caught a low-contrast
+transition between picker states. Removed that transition and hid the empty
+selection heading until a file is chosen. The repeated axe WCAG A/AA and
+best-practice checks found no violations in the tested journeys. Mobile
+verification used touch emulation in Chromium. Physical devices, other
+browser engines and screen readers were not tested.

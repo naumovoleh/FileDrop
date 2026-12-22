@@ -159,6 +159,7 @@ mounts preserve built assets. Verify startup twice without data loss.
 - [x] **M4** — Publish to RabbitMQ and prove retry after outage. Verify the full lifecycle before polish.
 - [x] **M5** — Refine frontend and UX. Verify drag and drop, keyboard controls, responsive layouts, progress, totals, countdowns, empty states and errors.
 - [x] **M6** — Run final acceptance, verify the [local walkthrough](README.md#local-lifecycle-check) and update documentation with observed results.
+- [x] **Frontend follow-up** — Refine Upload and My Files, check the desktop and 390 px journeys and capture [screenshots](README.md#screenshots).
 
 Use the scaffold's test framework, an isolated MySQL test database, storage
 fakes and representative real fixtures. Run focused tests, then
@@ -202,3 +203,14 @@ Record results per milestone and commit locally. Publication requires separate a
   runs passed 42 tests (465 assertions) and 1 isolated broker test (27
   assertions). Platform checks, audits, Pint and JS syntax checks passed.
   No blocked milestones. Production work and publication remain deferred.
+- Frontend follow-up — The [requested refinements](AI_PROMPTS.md#008-refine-the-filedrop-frontend)
+  kept the existing API, Bootstrap 5, Blade and jQuery. Chromium verified both
+  journeys at 1360 × 820 and 390 × 844, including real transfer progress,
+  isolated sessions, keyboard and touch input, download bytes, validation
+  and confirmations. When a file on another page expired during a rename,
+  the draft stayed open and totals refreshed after closing the dialog.
+  Automated axe checks passed after fixing contrast and an empty heading.
+  Focused tests passed (39 tests, 416 assertions), followed by the full suite
+  (43 tests, 476 assertions) and RabbitMQ integration (1 test, 27 assertions).
+  Mobile checks used Chromium emulation. Physical devices and screen readers
+  remain untested.

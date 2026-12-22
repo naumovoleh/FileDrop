@@ -2,7 +2,9 @@ FROM node:22-alpine AS assets
 WORKDIR /build
 COPY package*.json ./
 RUN npm ci --ignore-scripts && mkdir /assets \
-    && cp node_modules/bootstrap/dist/css/bootstrap.min.css node_modules/jquery/dist/jquery.min.js /assets/
+    && cp node_modules/bootstrap/dist/css/bootstrap.min.css node_modules/jquery/dist/jquery.min.js /assets/ \
+    && cp node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2 /assets/inter.woff2 \
+    && cp node_modules/@fontsource-variable/inter/LICENSE /assets/inter-license.txt
 
 FROM php:8.4-apache
 RUN apt-get update && apt-get install -y --no-install-recommends git unzip libzip-dev \

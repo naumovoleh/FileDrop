@@ -5,6 +5,20 @@ runs a local Laravel 13 development stack with PHP 8.4, MySQL 8.4, RabbitMQ,
 Apache and the Laravel scheduler. Git and Docker with Compose are the only
 host tools required.
 
+## Screenshots
+
+Chromium shows Upload and My Files at 1360 × 820 and 390 × 844 CSS pixels.
+The mobile captures use double resolution. Open any image for the full view.
+
+<p>
+  <a href="docs/screenshots/upload-desktop.png"><img src="docs/screenshots/upload-desktop.png" width="76%" alt="Upload on desktop with the drop zone, file size limit and 24-hour policy"></a>
+  <a href="docs/screenshots/upload-mobile.png"><img src="docs/screenshots/upload-mobile.png" width="21%" alt="Upload on mobile with the file picker and browser session notice"></a>
+</p>
+<p>
+  <a href="docs/screenshots/files-desktop.png"><img src="docs/screenshots/files-desktop.png" width="76%" alt="My Files on desktop showing sample PDFs and DOCX files with sizes, time left and actions"></a>
+  <a href="docs/screenshots/files-mobile.png"><img src="docs/screenshots/files-mobile.png" width="21%" alt="My Files on mobile with download, rename and delete controls below each file name"></a>
+</p>
+
 ## Start the application
 
 From the repository root, run the following commands.
@@ -23,9 +37,10 @@ local `.env`. The app vhost is `filedrop`. MySQL and AMQP have no host ports.
 The one-off `settings` container creates missing local settings, generates
 random database and broker passwords and installs locked PHP dependencies.
 The one-off `init` container waits for MySQL, generates a missing app key,
-checks storage, copies locally built Bootstrap and jQuery assets and migrates.
-Both should exit with status 0. Web and scheduler share the checkout and
-private documents volume. The broker can be offline while both run.
+checks storage, copies Bootstrap, jQuery and the Inter font and migrates.
+Both containers should exit with status 0. The browser loads all assets
+from FileDrop, including the font and icons. Web and scheduler share the
+checkout and private documents volume. Both can run with the broker offline.
 
 Keep `.env` and the Docker volumes together. Rebuilding preserves both.
 Changing bootstrap passwords in `.env` will not rotate accounts in existing
@@ -37,12 +52,15 @@ build command with `BUILDX_CONFIG="$(mktemp -d)"`.
 
 ## Using FileDrop
 
-Choose or drop one PDF or DOCX up to 10 MiB and select **Upload file**.
-The progress bar measures transfer. Validation finishes before the browser
-opens [My Files](http://127.0.0.1:8080/my-files). Use the same browser and
-hostname. Each session has a separate list. Rename changes the stem only.
-The totals include all pages. The earliest expiry updates the list even
-when that file is on another page.
+1. On [Upload](http://127.0.0.1:8080/), choose or drop one PDF or DOCX
+   up to 10 MiB. Check the name and size, then select **Upload file**.
+   The progress bar measures the transfer. FileDrop checks the document
+   before opening [My Files](http://127.0.0.1:8080/my-files).
+2. Use the same browser session and hostname to see your documents. The
+   arrow downloads a file, the pencil changes its name without changing
+   its extension, and the trash icon asks for confirmation before deleting.
+3. Each file expires 24 hours after upload. The totals cover all pages.
+   The list refreshes at the earliest expiry, even for a file on another page.
 
 The browser session cookie expires on close and the server allows 24 hours
 of inactivity. A new session cannot recover old files. The server checks
@@ -116,11 +134,13 @@ Verified on 2026-12-22 with PHP 8.4.29, Laravel 13.48.0 and PHPUnit 12.5.50.
 - A clean Git export started without `.env` or `vendor/` using isolated
   Docker names and ports. Rebuilding the main stack preserved the app key,
   database and shared private storage.
-- The default suite passed 42 tests with 465 assertions. The real RabbitMQ
+- The default suite passed 43 tests with 476 assertions. The real RabbitMQ
   suite passed 1 test with 27 assertions. Composer validation, platform checks,
   dependency audits, Pint and the JavaScript syntax check passed.
-- Chromium verified PDF and DOCX operations at 1280 and 360 px, real upload
+- Chromium verified PDF and DOCX operations at 1360 and 390 px, real upload
   progress, session isolation and automatic totals refresh across pages.
+  Layout checks covered widths from 320 to 1440 px. Automated axe checks
+  passed for the tested states. Mobile testing used touch emulation.
   The walkthrough confirmed a 404 before scheduled removal, followed by
   physical cleanup and both messages in the management UI.
 - With RabbitMQ stopped, deletion still worked. Publishing after recovery

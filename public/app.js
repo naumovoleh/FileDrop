@@ -18,7 +18,6 @@ function uploadForm(form) {
     const drop = $('#drop');
     const progress = $('progress');
     const submit = $(form).find('button');
-    let file;
     let busy = false;
 
     function select(files) {
@@ -27,28 +26,45 @@ function uploadForm(form) {
         let error = '';
         if (files.length > 1) error = 'Upload one document at a time.';
         else if (!/\.(pdf|docx)$/i.test(candidate.name)) error = 'Choose a PDF or DOCX file.';
-        else if (!candidate.size || candidate.size > 10485760) error = 'Choose a non-empty document up to 10 MiB.';
+        else if (!candidate.size) error = 'This file is empty. Choose another document.';
+        else if (candidate.size > 10485760) error = 'This file is too large. Choose a document up to 10 MiB.';
 
-        file = error ? null : candidate;
-        picker.val('');
-        $('#selection').text(file ? file.name : 'Drop a document here');
-        $('label[for=file]').text(file ? 'Change file' : 'Choose file').toggleClass('btn-light', !!file).toggleClass('btn-primary', !file);
-        submit.prop('hidden', !file);
+        if (error) picker.val('');
+        else picker[0].files = files;
+        const selected = !error;
+        drop.toggleClass('selected', selected);
+        $('#instructions').prop('hidden', selected);
+        $('#selection').text(selected ? candidate.name : '');
+        $('#selected-size').text(selected ? fileSize(candidate.size) : '');
+        $('label[for=file]').toggleClass('btn-light', selected).toggleClass('btn-primary', !selected)
+            .find('span').text(selected ? 'Change file' : 'Choose file');
+        submit.prop('hidden', !selected);
+        picker.attr('aria-invalid', String(!!error));
         feedback.toggleClass('error', !!error).text(error);
+    }
+
+    function fileSize(bytes) {
+        if (bytes >= 1048576) return Math.round(bytes / 1048576 * 100) / 100 + ' MiB';
+        if (bytes >= 1024) return Math.round(bytes / 1024 * 10) / 10 + ' KiB';
+        return bytes + ' bytes';
     }
 
     picker.on('change', event => select(event.target.files));
     $(document).on('dragover drop', event => event.preventDefault());
-    drop.on('dragover', () => drop.addClass('dragging'))
-        .on('dragleave drop', () => drop.removeClass('dragging'))
-        .on('drop', event => select(event.originalEvent.dataTransfer.files));
+    drop.on('dragover', () => drop.toggleClass('dragging', !busy))
+        .on('dragleave', event => {
+            if (!drop[0].contains(event.relatedTarget)) drop.removeClass('dragging');
+        })
+        .on('drop', event => {
+            drop.removeClass('dragging');
+            select(event.originalEvent.dataTransfer.files);
+        });
 
     $(form).on('submit', event => {
         event.preventDefault();
-        if (busy || !file) return;
+        if (busy || !picker[0].files.length) return;
         busy = true;
         const data = new FormData(form);
-        data.set('file', file);
         picker.add(submit).prop('disabled', true);
         progress.val(0).prop('hidden', false);
         feedback.removeClass('error').text('Uploading…');
@@ -96,14 +112,23 @@ function documentList(list) {
 
     function tick() {
         const now = Number(list.dataset.now) + Math.floor((Date.now() - started) / 1000);
-        if (now >= Number(list.dataset.next)) {
+        if (now >= Number(list.dataset.next) && !dialog.open) {
             clearInterval(timer);
             location.reload();
             return;
         }
         for (const time of times) {
             const left = Math.max(0, time.dataset.expires - now);
-            time.textContent = Math.floor(left / 3600) + 'h ' + Math.floor(left / 60) % 60 + 'm ' + left % 60 + 's';
+            const hours = Math.floor(left / 3600);
+            const minutes = Math.floor(left / 60) % 60;
+            const label = [
+                hours && hours + 'h',
+                minutes && minutes + 'm',
+            ].filter(Boolean).join(' ') || left + 's';
+            if (time.textContent !== label) {
+                time.textContent = label;
+                time.parentElement.classList.toggle('soon', left < 3600);
+            }
         }
     }
 
@@ -117,8 +142,10 @@ function documentList(list) {
         $('#dialog-title').text(rename ? 'Rename file' : 'Delete file?');
         $('#rename-fields').prop('hidden', !rename);
         input.prop('disabled', !rename).val(this.dataset.name || '');
-        $('.input-group-text').text('.' + this.dataset.ext);
-        $('#delete-notice').prop('hidden', rename).text('Permanently delete “' + row.querySelector('h2').textContent + '”?');
+        if (rename) $('#extension').text('.' + this.dataset.ext);
+        $('#delete-notice').prop('hidden', rename).find('bdi').text(row.querySelector('h2').textContent);
+        if (rename) dialog.removeAttribute('aria-describedby');
+        else dialog.setAttribute('aria-describedby', 'delete-notice');
         buttons.filter('[type=submit]').text(rename ? 'Save name' : 'Delete file')
             .toggleClass('btn-primary', rename).toggleClass('btn-danger', !rename);
         $('#action-error').empty();
@@ -134,6 +161,7 @@ function documentList(list) {
         if (busy) return;
         busy = true;
         buttons.prop('disabled', true);
+        input.prop('readOnly', true);
         $.ajax({
             url,
             method: rename ? 'PATCH' : 'DELETE',
@@ -142,6 +170,8 @@ function documentList(list) {
         }).done(() => location.reload()).fail(xhr => {
             $('#action-error').text(errorMessage(xhr));
             buttons.prop('disabled', false);
+            input.prop('readOnly', false);
+            if (rename) input.trigger('focus');
             busy = false;
         });
     });
