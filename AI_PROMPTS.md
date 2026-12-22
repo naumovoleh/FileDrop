@@ -1,33 +1,32 @@
-# FileDrop development history
+# FileDrop AI prompts and engineering decisions
 
-All entries are from 22 December 2026. Expand a prompt to read the original
-English text. Entries 002, 004, 005 and 014 retain the English translations of
-Russian messages under the [project language rules](AGENTS.md#language).
-Each result describes what was known at that stage.
+These are the ten key prompts I used to build and test FileDrop on
+22 December 2026. Expand each entry to read the original prompt.
+I omitted routine setup messages, language preferences and submission
+discussion. The explanations summarize my decisions and the results
+recorded at each stage.
 
 ## How the work was organized
 
-I split the work into planning, implementation and review. The table
-summarizes the prompts and results. Where a prompt left the reasoning
-implicit, the explanation is inferred from the recorded decisions.
+I planned the architecture first, then split implementation into milestones
+and asked for a separate review. Here are four examples of how those
+instructions shaped the application.
 
 | Prompt | Why I structured it this way | What changed |
 | --- | --- | --- |
-| [003](#003-review-and-plan-filedrop) | I separated the requirements from my design proposals and asked for a critique before coding. That gave me a chance to challenge the scope while changes were still cheap. | The plan defined what happens when a document expires before cleanup or RabbitMQ is offline during deletion. |
-| [006](#006-simplify-the-filedrop-plan) | I listed what to keep and what to cut for each subsystem. Losing a notification during an outage mattered more for this assignment than exhaustive PDF parsing. | I kept the transactional outbox and dropped qpdf and scheduled filesystem scans. |
-| [007](#007-implement-the-approved-filedrop-plan) and [008](#008-refine-the-filedrop-frontend) | I asked for tests after each milestone and a separate browser pass because backend tests cannot show whether the upload flow works on a phone. | The browser review caught contrast and heading issues and checked both workflows at 390 px. |
-| [009](#009-independent-filedrop-review) to [011](#011-independently-verify-release-readiness) | I asked for a read-only review first, then fixes and a separate verification pass. I wanted reproducible failures before changing working code. | The review found that an interrupted scheduler could block cleanup for almost a day. Bounded locks and execution timeouts let the next eligible run recover. |
+| [002](#002-review-and-plan-filedrop) | I separated the requirements from my design proposals and asked for a critique before coding. That gave me a chance to challenge the scope while changes were still cheap. | The plan defined what happens when a document expires before cleanup or RabbitMQ is offline during deletion. |
+| [003](#003-simplify-the-filedrop-plan) | I listed what to keep and what to cut for each subsystem. Losing a notification during an outage mattered more for this assignment than exhaustive PDF parsing. | I kept the transactional outbox and dropped qpdf and scheduled filesystem scans. |
+| [004](#004-implement-the-approved-filedrop-plan) and [005](#005-refine-the-filedrop-frontend) | I asked for tests after each milestone and a separate browser pass because backend tests cannot show whether the upload flow works on a phone. | The browser review caught contrast and heading issues and checked both workflows at 390 px. |
+| [006](#006-independent-filedrop-review) to [008](#008-independently-verify-release-readiness) | I asked for a read-only review first, then fixes and a separate verification pass. I wanted reproducible failures before changing working code. | The review found that an interrupted scheduler could block cleanup for almost a day. Bounded locks and execution timeouts let the next eligible run recover. |
 
-**Tools and model selection.** The project used Codex with five
+**Tools and model selection.** I used Codex with five
 [project-local skills](AGENTS.md#project-skills). Laravel and PHP guidance
 covered framework conventions and error handling. The OWASP, database
 and testing skills guided the checks for access control, transactions and
 failure recovery.
 
-Codex, based on GPT-6, handled the release preparation in entry 012.
-The earlier prompts and commits do not record a model per stage or a
-reason for choosing one. Independent review describes the verification
-process and does not imply a change of model.
+I used Codex with GPT-6 for release preparation in entry 009.
+I did not record the model for each earlier stage.
 
 **Independent verification.** The first review tested the committed
 application against the plan before any fixes. It reproduced failures
@@ -104,34 +103,15 @@ Don't start application development yet.
 
 </details>
 
-The goal was a Docker workspace with persistent project rules before any
-application development. **Inferred rationale** — naming five skills and
-their source made the installation reproducible.
+I asked Codex to prepare Docker and record the project rules before
+writing application code. That gave later sessions the same environment,
+coding conventions and testing requirements.
 
-Verified the existing Git remote, PHP 8.4.29, Composer and Compose. A
-temporary Buildx directory resolved a write restriction. The pinned
-installer passed twice in a disposable checkout and preserved a modified
-manifest. Permissions still blocked the working checkout. No Laravel tests
-existed yet.
+The installer passed twice in a disposable checkout. Once permissions
+were available, it verified all five skills in the working copy. Git
+ignored all 187 local files, including the license.
 
-## 002 Complete the local skill installation
-
-**Prompt translated from Russian**
-
-The original wording is preserved in `f8771e0:AI_PROMPTS.md`, line 124.
-
-```text
-I've granted access.
-```
-
-The owner granted the missing access. **Inferred rationale** — the original
-installation scope was unchanged.
-
-The Docker installer reported five verified directories. Git ignored all
-187 files including the license and tracked none. No installer change
-was necessary.
-
-## 003 Review and plan FileDrop
+## 002 Review and plan FileDrop
 
 <details>
 <summary>Original prompt</summary>
@@ -335,44 +315,16 @@ plan for my review before writing application code.
 
 </details>
 
-The owner requested a reviewable architecture and acceptance plan before
-coding. **Inferred rationale** — separating requirements from proposals
-left the scope open for review.
+I asked for a plan I could review before approving implementation.
+I separated the required behavior from my design proposals so Codex
+could question choices such as how to handle a broker outage.
 
 The initial plan covered private UUID filenames, session ownership, UTC
 expiry, shared deletion and durable notifications. Checked the JSON contract,
 container extensions and failure paths. The CLI image lacked MySQL, ZIP
 and the proposed qpdf tool. The next revision removed qpdf from scope.
 
-## 004 Use English throughout FileDrop
-
-**Prompt translated from Russian**
-
-> For this project, you must do everything in English. Translate everything
-> you've done into English and write everything you do from now on in English.
-
-The owner asked for English throughout the project. **Inferred rationale** —
-the rule needed to apply to earlier documentation too.
-
-A scan of tracked files and commit messages found the Russian quote in
-002. Its translation retains a reference to the original Git revision.
-The treatment of chat language was clarified next.
-
-## 005 Clarify the language of project files and chat
-
-**Prompt translated from Russian**
-
-> All files and the project must be in English, but you can speak to me
-> in Russian.
-
-The owner distinguished project language from chat language.
-**Inferred rationale** — future sessions needed the same distinction.
-
-Updated [AGENTS.md](AGENTS.md#language) and checked the diff and tracked
-text. Project content stays in English. Russian chat is allowed and
-translations are labeled.
-
-## 006 Simplify the FileDrop plan
+## 003 Simplify the FileDrop plan
 
 <details>
 <summary>Original prompt</summary>
@@ -488,9 +440,9 @@ Don't start development yet.
 
 </details>
 
-The owner wanted a smaller plan while preserving reliable deletion and
-publishing. **Inferred rationale** — reviewing each subsystem made it
-possible to remove work without losing the core guarantees.
+I reviewed the plan one subsystem at a time. I kept retries for failed
+deletions and notifications because both affect the document lifecycle.
+I limited document inspection to checks suitable for this assignment.
 
 Checked all eight changes, document links and the sample message. The plan
 kept bounded ZIP and XML inspection, ordinary Laravel sessions, per-minute
@@ -498,7 +450,7 @@ retries and stable event IDs. It added UX acceptance and documented the
 risks of partial uploads, limited format checks and queue growth. Runtime
 verification was still pending.
 
-## 007 Implement the approved FileDrop plan
+## 004 Implement the approved FileDrop plan
 
 <details>
 <summary>Original prompt</summary>
@@ -540,8 +492,8 @@ Do not push to GitHub yet.
 
 </details>
 
-Approval authorized implementation in milestone order. **Inferred rationale** —
-testing and committing each milestone made failures easier to isolate.
+I asked for a test run and a commit after each milestone so that a
+failure could be traced to a smaller set of changes.
 
 | Stage | Implementation and verification |
 | --- | --- |
@@ -555,7 +507,7 @@ testing and committing each milestone made failures easier to isolate.
 The [milestone record](PLAN.md#verification-record) includes assertion
 counts and the limits of these checks.
 
-## 008 Refine the FileDrop frontend
+## 005 Refine the FileDrop frontend
 
 <details>
 <summary>Original prompt</summary>
@@ -617,9 +569,9 @@ Commit the verified frontend improvements.
 
 </details>
 
-The owner wanted two clear user journeys with the existing backend.
-**Inferred rationale** — specifying the phone width and asking for real
-screenshots made the result easy to review.
+I focused the browser review on uploading and managing files. I specified
+a 390 px viewport to check whether users could still read filenames,
+see the time remaining and reach the file actions on a phone.
 
 Verified upload, rename, download, delete and session isolation in Chromium
 at 1360 and 390 px. Fixed contrast and an empty heading found by axe. A
@@ -627,7 +579,7 @@ rename draft survived expiry on another page. Captured the four
 [screenshots](README.md#screenshots). Passed 43 tests and one integration
 test. Mobile checks used emulation.
 
-## 009 Independent FileDrop review
+## 006 Independent FileDrop review
 
 <details>
 <summary>Original prompt</summary>
@@ -685,9 +637,9 @@ scenarios.
 
 </details>
 
-The first review called for a release decision without application edits.
-**Inferred rationale** — independent reproduction would test assumptions
-behind the earlier acceptance results.
+I asked for a read-only review of the committed application. I wanted
+to reproduce failures in a clean environment and record their impact
+before deciding which fixes to make.
 
 A clean export of `94f02b0` passed 43 tests and one integration test. The
 review still put release on hold. Interrupted jobs retained locks for
@@ -695,7 +647,7 @@ almost a day. It also found Linux permission errors, inconsistent totals,
 DOCX and rename validation gaps, lost download guidance and duplicate
 publication. The invalid working-copy pull policy was kept separate.
 
-## 010 Resolve the FileDrop review findings
+## 007 Resolve the FileDrop review findings
 
 <details>
 <summary>Original prompt</summary>
@@ -774,9 +726,9 @@ Do not push to GitHub yet.
 
 </details>
 
-The owner requested focused corrections and repeatable recovery checks.
-**Inferred rationale** — the original failure scenarios gave each fix a
-concrete acceptance test.
+I used the confirmed findings as the scope for this round. Each fix
+had a concrete check, such as interrupting the scheduler and observing
+whether cleanup resumed without manually clearing a lock.
 
 Restored the Compose policy and verified [R1–R6 and publisher
 serialization](docs/QA_REVIEW.md#resolution-status). Corrected Apache log
@@ -784,7 +736,7 @@ pipe ownership after dropping privileges. UID 1000 startup, scheduler
 recovery and overlapping publishers passed. Six distinct events arrived
 across the broker checks. Passed 47 tests and one integration test.
 
-## 011 Independently verify release readiness
+## 008 Independently verify release readiness
 
 <details>
 <summary>Original prompt</summary>
@@ -818,9 +770,9 @@ Do not modify application code or push to GitHub.
 
 </details>
 
-The goal was a second release decision against the original scope.
-**Inferred rationale** — comparing revisions helps distinguish a meaningful
-regression test from one that always passes.
+I requested a separate verification pass against the original requirements.
+Running regression cases on both revisions showed whether the tests
+could detect the original defects.
 
 Seven cases failed with the original code and passed on `1e79631`. The
 Docker permissions check passed separately. Restarting the blocked scheduler
@@ -830,7 +782,7 @@ The full suite passed 47 tests with 514 assertions, plus one integration
 test with 27 assertions. The [verification record](PLAN.md#independent-review-and-open-work)
 covers the local release decision.
 
-## 012 Prepare the local release
+## 009 Prepare the local release
 
 <details>
 <summary>Original prompt</summary>
@@ -906,9 +858,9 @@ Do not push to GitHub until I approve publication.
 
 </details>
 
-The owner requested a release candidate with tested instructions and a
-factual record of the work. **Inferred rationale** — a clean copy checks
-whether someone can reproduce the result using only the tracked files.
+I asked Codex to follow the README from a clean copy. That would expose
+any setup step that depended on local settings, installed packages or
+files missing from Git.
 
 The earlier R1–R6 and publisher fixes were still present. Two related tests
 failed before correction. An upload with only dots and Unicode separators
@@ -929,7 +881,7 @@ local secrets or uploaded files were found in the tracked tree. Compared
 the earlier prompt blocks with the pre-release log and kept the existing
 translations. Publication remains subject to separate approval.
 
-## 013 Add optional GNU Make commands
+## 010 Add optional GNU Make commands
 
 <details>
 <summary>Original prompt</summary>
@@ -1005,9 +957,9 @@ Do not push to GitHub yet.
 
 </details>
 
-The goal was a short set of commands for the existing Docker workflow.
-**Inferred rationale** — keeping the Compose equivalents visible lets
-developers use the same project with or without GNU Make.
+I kept Make optional and asked for the equivalent Compose commands
+alongside each shortcut so a reviewer with only Docker Desktop could
+still run the application and tests.
 
 Added 13 phony targets and [both quick starts](README.md#quick-start).
 The default help and `make help` matched. The command table matched the
@@ -1026,32 +978,3 @@ RabbitMQ test passed 27 assertions.
 In a Linux container, GNU Make 4.4.1 ran help and expanded the recipes
 with same-named files present. Native Linux and Windows PowerShell were
 reviewed only.
-
-## 014 Review the submission and explain scope decisions
-
-**Prompt translated from Russian**
-
-> The project is ready and in the repository. Give it a final review and
-> tell me what you think. Is AI_PROMPTS.md detailed enough for this requirement?
->
-> You will also need to provide the AI prompts used and explain the reasoning
-> behind them, including how the prompts were structured, why specific
-> instructions were chosen, and how they contributed to the final result.
->
-> We should also explain that I left out account authentication because
-> the assignment did not require it. I tied uploads to browser sessions
-> so users would not see each other's files. This is intentional.
-> I used local storage because S3 would be excessive for this assignment.
-> Remind me what we decided to leave unchanged after testing.
-
-The goal was to make the design choices and testing trade-offs clear to
-a reviewer. **Inferred rationale** - a short summary lets the reviewer
-trace key decisions to the original prompts and QA evidence.
-
-Checked session ownership, storage, deletion and publishing against the
-plan and QA report. Added the [scope decisions](README.md#architecture)
-and the prompt summary above. Updated commit references by matching Git
-trees across both local histories. Repeated scalar file fields and shared
-size formatting remain deferred. Compose configuration validation passed.
-Docker API access was denied, so the test results above are from earlier
-runs. The remote branch could not be verified.

@@ -1,8 +1,8 @@
 # FileDrop implementation and test plan
 
-The architecture and implementation plan were approved in [entry 007](AI_PROMPTS.md#007-implement-the-approved-filedrop-plan).
-[Original brief](AI_PROMPTS.md#003-review-and-plan-filedrop)
-and [scope revision](AI_PROMPTS.md#006-simplify-the-filedrop-plan) define the requirements.
+The architecture and implementation plan were approved in [entry 004](AI_PROMPTS.md#004-implement-the-approved-filedrop-plan).
+[Original brief](AI_PROMPTS.md#002-review-and-plan-filedrop)
+and [scope revision](AI_PROMPTS.md#003-simplify-the-filedrop-plan) define the requirements.
 
 ## Product scope
 
@@ -206,7 +206,7 @@ Record results per milestone and commit locally. Publication requires separate a
   runs passed 42 tests (465 assertions) and 1 isolated broker test (27
   assertions). Platform checks, audits, Pint and JS syntax checks passed.
   No blocked milestones. Production work and publication remain deferred.
-- Frontend follow-up — The [requested refinements](AI_PROMPTS.md#008-refine-the-filedrop-frontend)
+- Frontend follow-up — The [requested refinements](AI_PROMPTS.md#005-refine-the-filedrop-frontend)
   kept the existing API, Bootstrap 5, Blade and jQuery. Chromium verified both
   journeys at 1360 × 820 and 390 × 844, including real transfer progress,
   isolated sessions, keyboard and touch input, download bytes, validation
@@ -243,7 +243,7 @@ change. Publication and production deployment are deferred.
 ### Independent release verification · 2026-12-22
 
 No remaining blocker found for the local Compose release at `1e79631`.
-[Verification details](AI_PROMPTS.md#011-independently-verify-release-readiness)
+[Verification details](AI_PROMPTS.md#008-independently-verify-release-readiness)
 cover both clean stacks, the interrupted scheduler, competing publishers,
 broker recovery and the browser lifecycle. Seven regression cases failed
 on the original code and passed on the candidate. The Docker permissions
@@ -278,7 +278,7 @@ Linux host and production verification remain outside this run.
   event IDs and matched the two document IDs, reasons and recipient.
   A separate expired PDF disappeared on the next scheduled cleanup.
 - [x] Reviewed tracked files, Git exclusions, prompt text and documentation
-  links. See [entry 012](AI_PROMPTS.md#012-prepare-the-local-release).
+  links. See [entry 009](AI_PROMPTS.md#009-prepare-the-local-release).
 
 No open blocker for the local Compose scope. The [known limitations](README.md#limitations-and-deferred-work)
 still apply. Publication requires approval. Production deployment is deferred.
@@ -286,7 +286,7 @@ still apply. Publication requires approval. Production deployment is deferred.
 ### Optional Make workflow · 2026-12-22
 
 - [x] Added the [command reference](README.md#command-reference) and
-  [verified all 13 targets](AI_PROMPTS.md#013-add-optional-gnu-make-commands)
+  [verified all 13 targets](AI_PROMPTS.md#010-add-optional-gnu-make-commands)
   on macOS with Docker Desktop. A fresh export started with `make setup`.
   Restart and down/up retained settings, documents and broker data.
   Both test suites and Pint passed. Linux container checks covered help
