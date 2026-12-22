@@ -1,0 +1,10 @@
+name: filedrop
+
+services:
+  php:
+    build: ./docker/php
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    environment:
+      COMPOSER_HOME: /tmp/composer
